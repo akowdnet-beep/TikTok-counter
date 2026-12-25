@@ -301,12 +301,51 @@ body.green-theme .act-btn{background:linear-gradient(145deg,#15402a,#0e2a1c);bor
 .toast{position:fixed;z-index:1200;left:50%;bottom:calc(98px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(90vw,420px);padding:11px 18px;border:1px solid #34435b;border-radius:14px;background:#1b273c;color:#f7f9ff;font-size:12.5px;font-weight:800;text-align:center;box-shadow:0 12px 34px #0007;animation:toastIn .25s ease-out}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}}
 body.light-theme .toast{background:#172238;color:#fff;border-color:#172238}
+.app>.cloud-panel{grid-column:1/-1}.cloud-panel{display:flex;align-items:center;gap:14px;min-width:0;padding:15px 17px;border:1px solid var(--line);border-radius:21px;background:linear-gradient(145deg,#141f32,#0f1726);box-shadow:var(--shadow)}
+.cloud-avatar{width:46px;height:46px;display:grid;place-items:center;flex:0 0 46px;overflow:hidden;border:1px solid #3b4e6d;border-radius:15px;background:#202f46;font-size:20px;font-weight:900}
+.cloud-avatar img{width:100%;height:100%;object-fit:cover}
+.cloud-info{flex:1;min-width:0}
+.cloud-title{display:block;font-size:14px;font-weight:900;overflow-wrap:anywhere}
+.cloud-status{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.cloud-status.error{color:var(--danger)}
+.cloud-action{min-height:42px;padding:0 14px;flex-shrink:0;border:1px solid #315448;border-radius:13px;background:#16332e;color:var(--accent);font-size:12px;font-weight:900}
+.auth-tabs{display:flex;gap:8px;margin-bottom:15px}
+.auth-tab{flex:1;min-height:42px;border:1px solid #35435b;border-radius:12px;background:#172238;color:#f7f9ff;font-weight:800}
+.auth-tab.active{border-color:#39e5c0;background:#16332e;color:#39e5c0}
+.auth-field{display:block;margin:0 0 12px}
+.auth-field span{display:block;margin-bottom:6px;font-size:12px;font-weight:800}
+.auth-field input{width:100%;min-height:46px;padding:0 12px;border:1px solid #35435b;border-radius:13px;background:#0b1220;color:#f7f9ff;direction:auto}
+.auth-profile{display:flex;align-items:center;gap:12px;padding:13px;margin-bottom:14px;border:1px solid #29364c;border-radius:15px;background:#0e1625}
+.auth-profile img{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:15px}
+.auth-profile-info{min-width:0}
+.auth-profile-info strong,.auth-profile-info span{display:block;overflow-wrap:anywhere}
+.auth-profile-info span{margin-top:4px;color:#aebbd0;font-size:12px}
+.auth-buttons{display:grid;gap:9px;margin-top:12px}
+.auth-secondary{width:100%;min-height:45px;border:1px solid #35435b;border-radius:13px;background:#172238;color:#f7f9ff;font-weight:800}
+.auth-google{display:flex;align-items:center;justify-content:center;gap:9px}
+.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.auth-actions .auth-secondary{font-size:12px}
+.auth-footnote{margin-top:12px;color:#aebbd0;font-size:11px;line-height:1.8}
+body.light-theme .cloud-panel{background:linear-gradient(145deg,#fff,#f8faff)}
+body.light-theme .cloud-avatar{background:#edf2fa;border-color:#d5dfec;color:#172238}
+body.light-theme .cloud-action{background:#e3f8f1;border-color:#bde8d9;color:#087c63}
+body.light-theme .auth-tab,body.light-theme .auth-secondary{background:#f0f3f9;color:#172238;border-color:#dce3ed}
+body.light-theme .auth-tab.active{background:#e3f8f1;color:#087c63;border-color:#bde8d9}
+body.light-theme .auth-field input{background:#f7f9fc;color:#172238;border-color:#d4deeb}
+body.light-theme .auth-profile{background:#f7f9fc;border-color:#e0e6ef}
+body.light-theme .auth-profile-info span,body.light-theme .auth-footnote{color:#56657c}
+@media(max-width:390px){.cloud-panel{gap:9px;padding:12px}.cloud-avatar{width:40px;height:40px;flex-basis:40px}.cloud-action{padding:0 10px;font-size:11px}}
 </style>
 </head>
 <body>
 <button class="bell-btn" id="bellBtn" type="button" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="bell-badge" id="bellBadge" hidden>0</span></button>
 <div class="app" id="mainApp">
 <header><div class="brand"><div class="logo" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.8 3c.3 2.5 1.7 4 4.2 4.2v3.4c-1.7 0-3.1-.5-4.3-1.4v6.1a6.1 6.1 0 1 1-6.1-6.1c.4 0 .8 0 1.2.1v3.6a2.8 2.8 0 1 0 1.6 2.5V3h3.4Z" fill="#fff"></path><path d="M15.8 3c.3 2.5 1.7 4 4.2 4.2v1.7c-2.5-.2-4.1-1.6-4.8-3.4V3h.6Z" fill="#25F4EE"></path><path d="M10.8 9.2v1.7a2.8 2.8 0 0 0-1.2-.1 2.8 2.8 0 0 0-1.1.2 2.8 2.8 0 0 1 2.3-1.8Z" fill="#FE2C55"></path></svg></div><div><h1>عداد تيك توك</h1><p>لوحة متابعة الحساب والإحصاءات</p></div></div></header>
+<section class="cloud-panel" aria-label="الحساب والمزامنة">
+<div class="cloud-avatar" id="cloudAvatar" aria-hidden="true">♪</div>
+<div class="cloud-info"><strong class="cloud-title" id="cloudTitle">زائر</strong><span class="cloud-status" id="cloudStatus" role="status" aria-live="polite">بياناتك محفوظة على هذا الجهاز؛ سجّل الدخول للحفظ السحابي.</span></div>
+<button class="cloud-action" id="accountOpenBtn" type="button">الحساب</button>
+</section>
 
 <section class="panel"><label class="search-label" for="usernameInput">عرض البيانات</label><label class="compare-switch" for="compareToggle"><input type="checkbox" id="compareToggle"><span class="cmp-box" aria-hidden="true"></span><span id="compareToggleText">مقارنة التحدي بين حسابين</span></label><div class="search-row" id="singleRow"><input id="usernameInput" class="search-input" type="text" placeholder="ادخل اسم الحساب لعرض البيانات" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="primary-btn" id="loadBtn">عرض الحساب</button></div><div class="compare-inputs" id="compareInputs" hidden><div class="cmp-field"><span class="cmp-dot a">1</span><input id="compareA" class="search-input" type="text" placeholder="الحساب الأول أو رابطه" autocomplete="off" autocapitalize="none" spellcheck="false"></div><div class="cmp-field"><span class="cmp-dot b">2</span><input id="compareB" class="search-input" type="text" placeholder="الحساب الثاني أو رابطه" autocomplete="off" autocapitalize="none" spellcheck="false"></div><div class="goal-box"><span class="goal-label" id="goalLabel">نوع التحدي</span><div class="goal-row"><select id="goalSelect" class="search-input" aria-labelledby="goalLabel"></select><input id="goalInput" class="search-input" type="text" inputmode="numeric" placeholder="الرقم المستهدف" autocomplete="off" hidden></div><div class="goal-hint" id="goalHint"></div></div><button class="primary-btn" id="compareStartBtn" type="button">ابدأ التحدي</button></div><div class="status" id="status" role="status" aria-live="polite"></div><div class="status" id="compareStatus" role="status" aria-live="polite"></div></section><section class="panel compare-panel" id="comparePanel" hidden><div class="cmp-head"><h2 id="cmpTitle">⚔️ تحدي المتابعين</h2><span id="cmpUpdated"></span></div><div class="winner-card" id="winnerCard" hidden><div class="confetti" id="confetti" aria-hidden="true"></div><div class="w-trophy" id="wTrophy">🏆</div><div class="w-title" id="wTitle">الفائز بالتحدي</div><div class="w-avatar" id="wAvatar">♪</div><div class="w-name" id="wName" dir="auto"></div><div class="w-handle" id="wHandle"></div><div class="w-num" id="wNum"></div><div class="w-note" id="wNote"></div><div class="w-runner" id="wRunner"></div><button class="share-btn" id="shareWinnerBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"></path></svg><span id="shareWinnerText">مشاركة</span></button> <button class="share-btn alt" id="shareTextBtn" type="button"><span aria-hidden="true">🔗</span><span id="shareTextLabel">مشاركة نص الرسالة دون صورة</span></button><div class="share-hint" id="shareHint" hidden></div></div><div class="goal-banner" id="goalAlert" role="alert" hidden></div><div class="vs-arena"><div class="fighter a" id="fighterA"><div class="crown" aria-hidden="true">👑</div><div class="fighter-avatar" id="cmpAvatarA">♪</div><div class="fighter-name" id="cmpNameA" dir="auto">—</div><div class="fighter-handle" id="cmpHandleA">@</div><div class="fighter-num" id="cmpFollowersA">—</div><div class="fighter-tag" id="cmpTagA"></div></div><div class="vs-badge" aria-hidden="true">VS</div><div class="fighter b" id="fighterB"><div class="crown" aria-hidden="true">👑</div><div class="fighter-avatar" id="cmpAvatarB">♪</div><div class="fighter-name" id="cmpNameB" dir="auto">—</div><div class="fighter-handle" id="cmpHandleB">@</div><div class="fighter-num" id="cmpFollowersB">—</div><div class="fighter-tag" id="cmpTagB"></div></div></div><div class="tug" aria-hidden="true"><div class="tug-a" id="tugA"></div><div class="tug-b" id="tugB"></div></div><div class="tug-labels"><span id="tugPctA">50%</span><span id="cmpDiff"></span><span id="tugPctB">50%</span></div><div class="cmp-rows" id="cmpRows"></div><div class="goal-track" id="goalTrack" hidden><div class="goal-head" id="goalTarget"></div><div class="goal-line"><span class="gn" id="goalNameA"></span><div class="goal-bar"><i class="a" id="goalBarA"></i></div><span class="gp a" id="goalPctA"></span></div><div class="goal-line"><span class="gn" id="goalNameB"></span><div class="goal-bar"><i class="b" id="goalBarB"></i></div><span class="gp b" id="goalPctB"></span></div></div><div class="cmp-actions"><button class="end-btn" id="endChallengeBtn" type="button">⏹ إنهاء التحدي</button><button class="primary-btn" id="newChallengeBtn" type="button" hidden>تحدي جديد</button></div></section>
 <section class="panel single-only"><div class="profile"><div class="avatar" id="avatar">♪</div><div class="profile-info"><h2 class="profile-name" id="profileName">حساب تيك توك</h2><div class="profile-handle" id="profileHandle">@username</div></div></div><div class="hero"><div class="hero-label">إجمالي المتابعين</div><div class="follower-number" id="followers">—</div><div class="hero-sub" id="lastUpdated">أدخل اسم المستخدم لعرض الإحصاءات</div></div><div class="stats"><div class="stat"><div class="stat-icon">❤️</div><div class="stat-value" id="likes">—</div><div class="stat-label">الإعجابات</div></div><div class="stat"><div class="stat-icon">🎥</div><div class="stat-value" id="videos">—</div><div class="stat-label">الفيديوهات</div></div><div class="stat"><div class="stat-icon">👤</div><div class="stat-value" id="following">—</div><div class="stat-label">يتابع</div></div></div></section>
@@ -338,6 +377,23 @@ body.light-theme .toast{background:#172238;color:#fff;border-color:#172238}
 <div class="modal" id="langModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="langTitle" style="width:min(380px,100%)"><div class="modal-body" style="text-align:center;padding:28px 20px 14px"><div style="font-size:38px" aria-hidden="true">🌐</div><h2 id="langTitle" style="margin:10px 0 6px;font-size:17px;line-height:1.7">اختر اللغة · Choose language</h2></div><div class="modal-footer" style="display:flex;gap:10px"><button class="save-btn" id="langAr" type="button" style="flex:1">العربية</button><button class="save-btn" id="langEn" type="button" style="flex:1">English</button></div></section></div>
 <div class="modal" id="trashModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="trashTitle"><div class="modal-header"><h2 id="trashTitle" data-ar="🗑️ سلة المحذوفات" data-en="🗑️ Trash">🗑️ سلة المحذوفات</h2><button class="close-btn" id="closeTrash" type="button" aria-label="إغلاق">×</button></div><div class="modal-body" id="trashBody"><div class="saved-list" id="trashList"></div></div><div class="modal-footer"><button class="danger-btn" id="emptyTrashBtn" type="button" style="width:100%;min-height:46px" data-ar="إفراغ السلة نهائيًا" data-en="Empty trash permanently">إفراغ السلة نهائيًا</button></div></section></div>
 <div class="modal" id="msgModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="msgModalTitle"><div class="modal-header"><h2 id="msgModalTitle">الإشعارات</h2><button class="close-btn" id="msgClose" type="button" aria-label="إغلاق">×</button></div><div class="modal-body"><div class="msg-list" id="msgList"></div></div></section></div>
+<div class="modal" id="authModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="modal-header"><h2 id="authTitle">الحساب والمزامنة</h2><button class="close-btn" id="authClose" type="button" aria-label="إغلاق">×</button></div>
+<div class="modal-body">
+<div class="auth-profile" id="authProfile" hidden><div class="cloud-avatar" id="authAvatar" aria-hidden="true">♪</div><div class="auth-profile-info"><strong id="authName"></strong><span id="authEmail"></span></div></div>
+<div id="authSignedOut">
+<div class="auth-tabs" role="tablist" aria-label="نوع الحساب"><button class="auth-tab active" id="authLoginTab" type="button" aria-selected="true">تسجيل الدخول</button><button class="auth-tab" id="authCreateTab" type="button" aria-selected="false">إنشاء حساب</button></div>
+<form id="authForm" novalidate>
+<label class="auth-field" id="authNameField" hidden><span>الاسم</span><input id="authDisplayName" type="text" maxlength="80" autocomplete="name"></label>
+<label class="auth-field"><span>البريد الإلكتروني</span><input id="authEmailInput" type="email" maxlength="254" autocomplete="email" required></label>
+<label class="auth-field"><span>كلمة المرور</span><input id="authPasswordInput" type="password" minlength="6" autocomplete="current-password" required></label>
+<div class="auth-buttons"><button class="save-btn" id="authSubmitBtn" type="submit">تسجيل الدخول</button><button class="auth-secondary auth-google" id="authGoogleBtn" type="button"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button><button class="auth-secondary" id="authResetBtn" type="button">نسيت كلمة المرور؟ إرسال رابط الاستعادة</button></div>
+</form>
+</div>
+<div class="auth-actions" id="authSignedIn" hidden><button class="auth-secondary" id="authSaveBtn" type="button">حفظ الآن</button><button class="auth-secondary" id="authRestoreBtn" type="button">استعادة البيانات السحابية</button><button class="auth-secondary" id="authSignOutBtn" type="button" style="grid-column:1/-1">تسجيل الخروج</button></div>
+<div class="status" id="authStatus" role="status" aria-live="polite"></div>
+<div class="auth-footnote" id="authFootnote">يمكنك استخدام التطبيق كزائر؛ تبقى البيانات محلية حتى تسجيل الدخول. لا تحفظ كلمة المرور في التطبيق.</div>
+</div></section></div>
 <script>
 (() => {
 "use strict";
@@ -902,6 +958,7 @@ var layers={
  end:{open:function(){return $("endModal").classList.contains("open")},close:function(){$("endCancel").click()}},
  msg:{open:function(){return $("msgModal").classList.contains("open")},close:function(){$("msgClose").click()}},
  trash:{open:function(){return $("trashModal").classList.contains("open")},close:function(){$("closeTrash").click()}},
+ account:{open:function(){return $("authModal").classList.contains("open")},close:function(){$("authClose").click()}},
  settings:{open:function(){return !$("settingsApp").hidden},close:function(){$("navTracker").click()}},
  downloads:{open:function(){return !$("downloadsApp").hidden},close:function(){$("navTracker").click()}},
  compare:{open:function(){return $("compareToggle").checked},close:function(){
@@ -930,11 +987,29 @@ window.addEventListener("popstate",function(e){
   sync();
 });
 var mo=new MutationObserver(sync);
-["endModal","msgModal","trashModal"].forEach(function(id){mo.observe($(id),{attributes:true,attributeFilter:["class"]})});
+["endModal","msgModal","trashModal","authModal"].forEach(function(id){mo.observe($(id),{attributes:true,attributeFilter:["class"]})});
 ["downloadsApp","settingsApp"].forEach(function(id){mo.observe($(id),{attributes:true,attributeFilter:["hidden"]})});
 $("compareToggle").addEventListener("change",sync);
 sync();
 })();
 </script>
+<script>
+(()=> {
+  "use strict";
+  const keys=new Set(["ttTrackerSettings","ttTrackerHistory","ttTrackerVersion","ttTrackerActiveUsername","ttTrackerTrash","ttTrackerLangChosen","ttVideoHistory","ttReadMessages"]);
+  const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;
+  Storage.prototype.setItem=function(key,value){
+    const result=set.call(this,key,value);
+    if(this===localStorage&&keys.has(String(key)))window.dispatchEvent(new CustomEvent("tt-local-data-change",{detail:{key:String(key)}}));
+    return result;
+  };
+  Storage.prototype.removeItem=function(key){
+    const result=remove.call(this,key);
+    if(this===localStorage&&keys.has(String(key)))window.dispatchEvent(new CustomEvent("tt-local-data-change",{detail:{key:String(key)}}));
+    return result;
+  };
+})();
+</script>
+<script type="module" src="./firebase-auth.js"></script>
 </body>
 </html>
