@@ -28,5 +28,15 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow write: if false;
     }
+
+    match /app_config/{configId} {
+      allow read: if configId == 'main';
+      allow write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if resource.data.enabled == true;
+      allow write: if false;
+    }
   }
 }
