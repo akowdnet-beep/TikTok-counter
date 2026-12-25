@@ -61,3 +61,4 @@ ready(function(){const g=document.getElementById('authGoogleBtn');if(g)g.style.d
  },true);
 });
 })();
+setInterval(function(){var h=document.querySelector('header'),b=document.getElementById('bellBtn'),a=document.getElementById('accountOpenBtn');if(b)b.style.display='inline-flex';if(a&&h&&a.parentNode!==h){if(b&&b.parentNode===h)b.after(a);else h.appendChild(a)}},600);
