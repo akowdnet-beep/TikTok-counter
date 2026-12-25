@@ -163,6 +163,11 @@ body.light-theme .mini-btn.openbtn{background:linear-gradient(135deg,#5aefd0,#28
 /* ===== الشريط السفلي ===== */
 .app{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .dl-app{grid-template-columns:minmax(0,1fr)!important}
+.dl-result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.dl-action{min-height:45px;padding:8px 10px;border:1px solid #354761;border-radius:13px;background:linear-gradient(145deg,#202f46,#182439);color:var(--text);font-size:12px;font-weight:850}
+.dl-action.primary{border:0;background:linear-gradient(135deg,#5aefd0,#28c9aa);color:#06231d}
+.dl-action:disabled{opacity:.55;cursor:not-allowed}
+.dl-result-meta{margin-top:5px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .dl-app[hidden],#mainApp[hidden]{display:none!important}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:900;direction:ltr;display:flex;align-items:stretch;justify-content:center;gap:8px;max-width:720px;margin:0 auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;background:#101725f2;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 -10px 35px #0006}
 body.light-theme .bottom-nav{background:#fffffff2;box-shadow:0 -8px 28px #1e304b1f}
@@ -176,6 +181,7 @@ body.modal-open .bottom-nav{display:none}
 
 /* ===== جرس الإشعارات ===== */
 .bell-btn{position:absolute;top:calc(clamp(16px,2.5vw,32px) + 2px + env(safe-area-inset-top,0px));left:clamp(11px,3vw,44px);z-index:950;width:46px;height:46px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+#langModal{z-index:940}
 .bell-btn svg{width:23px;height:23px}
 .bell-btn:active{transform:scale(.94)}
 .bell-btn.has-new svg{animation:bellRing 2.6s ease-in-out infinite;transform-origin:50% 8%}
@@ -184,6 +190,9 @@ body.modal-open .bottom-nav{display:none}
 html[dir=ltr] .app>header{padding-left:58px}
 body.modal-open .bell-btn{display:none}
 .msg-list{display:grid;gap:12px}
+.msg-status{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.8}
+.msg-status:empty{display:none}
+.msg-status.error{color:var(--danger)}
 .msg-card{padding:16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#121d2f,#0e1625)}
 .msg-card.is-new{border-color:#39e5c066;box-shadow:0 0 0 1px #39e5c022 inset,0 10px 30px #39e5c014}
 .msg-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
@@ -353,12 +362,13 @@ body.light-theme .auth-profile-info span,body.light-theme .auth-footnote{color:#
 <section class="panel saved-panel" id="savedPanel"><button class="saved-toggle" id="savedToggle" type="button" aria-expanded="false" aria-controls="savedContent"><span class="saved-toggle-main"><span class="saved-icon" aria-hidden="true">🗂️</span><span class="saved-title-wrap"><span class="saved-title">سجل بحث الحسابات السابقة</span><span class="saved-subtitle" id="savedSubtitle">حساباتك المحفوظة على هذا الجهاز</span></span></span><span class="saved-toggle-side"><span class="saved-count" id="savedCount">0</span><span class="saved-chevron" aria-hidden="true">⌄</span></span></button><div class="saved-content" id="savedContent"><div class="saved-tools"><input type="search" class="saved-search" id="savedSearch" placeholder="ابحث في الحسابات المحفوظة..." autocomplete="off" aria-label="البحث في الحسابات المحفوظة"><button type="button" class="trash-btn" id="trashBtn" aria-label="سلة المحذوفات" title="سلة المحذوفات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span class="trash-count" id="trashCount" hidden>0</span></button></div><div class="saved-list" id="savedList"></div><div class="saved-note" id="savedNote">تُحفظ الحسابات على هذا الجهاز فقط، ويمكنك فتح أي حساب أو حذفه من السجل.</div></div></section>
 <section class="account-panel"><div class="account-info"><strong>حساب تيك توك</strong><span id="accountDescription">افتح صفحة الحساب مباشرة</span></div><a class="open-account" id="openAccount" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer">فتح الحساب <span aria-hidden="true">↗</span></a></section><div class="footer">قد تختلف الأرقام حسب توفر بيانات الحساب ومصدرها.</div></div>
 <div class="app dl-app" id="downloadsApp" hidden>
-<header><div class="brand"><div class="logo" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.8 3c.3 2.5 1.7 4 4.2 4.2v3.4c-1.7 0-3.1-.5-4.3-1.4v6.1a6.1 6.1 0 1 1-6.1-6.1c.4 0 .8 0 1.2.1v3.6a2.8 2.8 0 1 0 1.6 2.5V3h3.4Z" fill="#fff"></path><path d="M15.8 3c.3 2.5 1.7 4 4.2 4.2v1.7c-2.5-.2-4.1-1.6-4.8-3.4V3h.6Z" fill="#25F4EE"></path><path d="M10.8 9.2v1.7a2.8 2.8 0 0 0-1.2-.1 2.8 2.8 0 0 0-1.1.2 2.8 2.8 0 0 1 2.3-1.8Z" fill="#FE2C55"></path></svg></div><div><h1 id="dlTitle">تنزيل فيديو تيك توك</h1><p id="dlSub">الصق الرابط وافتح الفيديو أو نزّله</p></div></div></header>
+<header><div class="brand"><div class="logo" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.8 3c.3 2.5 1.7 4 4.2 4.2v3.4c-1.7 0-3.1-.5-4.3-1.4v6.1a6.1 6.1 0 1 1-6.1-6.1c.4 0 .8 0 1.2.1v3.6a2.8 2.8 0 1 0 1.6 2.5V3h3.4Z" fill="#fff"></path><path d="M15.8 3c.3 2.5 1.7 4 4.2 4.2v1.7c-2.5-.2-4.1-1.6-4.8-3.4V3h.6Z" fill="#25F4EE"></path><path d="M10.8 9.2v1.7a2.8 2.8 0 0 0-1.2-.1 2.8 2.8 0 0 0-1.1.2 2.8 2.8 0 0 1 2.3-1.8Z" fill="#FE2C55"></path></svg></div><div><h1 id="dlTitle">تنزيل فيديو تيك توك</h1><p id="dlSub">الصق الرابط ثم اجلب الفيديو أو نزّله</p></div></div></header>
 <section class="panel">
 <label class="search-label" for="dlInput" id="dlLabel">تنزيل الفيديو</label>
-<div class="search-row"><input id="dlInput" class="search-input" type="url" placeholder="الصق رابط الفيديو هنا" autocomplete="off" spellcheck="false"><button class="primary-btn" id="dlOpenBtn" type="button">فتح الفيديو</button></div>
+<div class="search-row"><input id="dlInput" class="search-input" type="url" placeholder="الصق رابط الفيديو هنا" autocomplete="off" spellcheck="false"><button class="primary-btn" id="dlOpenBtn" type="button">جلب الفيديو</button></div>
 <div class="status" id="dlStatus" role="status" aria-live="polite"></div>
 </section>
+<section class="panel" id="dlResult" hidden><div class="section-heading"><h2 id="dlResultTitle">الفيديو جاهز</h2></div><div class="dl-result-meta" id="dlResultMeta"></div><div class="dl-result-actions"><button class="dl-action primary" id="dlSaveBtn" type="button">حفظ الفيديو</button><button class="dl-action" id="dlShareBtn" type="button">مشاركة</button><button class="dl-action" id="dlCopyBtn" type="button">نسخ الرابط</button><button class="dl-action" id="dlTikTokBtn" type="button">فتح في تيك توك</button></div></section>
 <section class="panel" id="dlHistPanel">
 <div class="hist-head"><h2 id="dlHistTitle">سجل التنزيلات</h2></div>
 <div class="hist-list" id="dlHistList"></div>
@@ -376,7 +386,7 @@ body.light-theme .auth-profile-info span,body.light-theme .auth-footnote{color:#
 <div class="modal" id="endModal" aria-hidden="true"><section class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="endTitle" style="width:min(400px,100%)"><div class="modal-body" style="text-align:center;padding:26px 20px 14px"><div style="font-size:38px" aria-hidden="true">⚠️</div><h2 id="endTitle" style="margin:10px 0 8px;font-size:17px;line-height:1.7">هل أنت متأكد أنك تريد إنهاء التحدي؟</h2><div class="setting-description" id="endDesc">سيتوقف التحديث ويتم إعلان الفائز بناءً على آخر قراءة.</div></div><div class="modal-footer" style="display:flex;gap:10px"><button class="end-btn" id="endConfirm" type="button" style="flex:1;max-width:none">نعم، إنهاء</button><button class="save-btn cancel-btn" id="endCancel" type="button" style="flex:1">رجوع</button></div></section></div>
 <div class="modal" id="langModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="langTitle" style="width:min(380px,100%)"><div class="modal-body" style="text-align:center;padding:28px 20px 14px"><div style="font-size:38px" aria-hidden="true">🌐</div><h2 id="langTitle" style="margin:10px 0 6px;font-size:17px;line-height:1.7">اختر اللغة · Choose language</h2></div><div class="modal-footer" style="display:flex;gap:10px"><button class="save-btn" id="langAr" type="button" style="flex:1">العربية</button><button class="save-btn" id="langEn" type="button" style="flex:1">English</button></div></section></div>
 <div class="modal" id="trashModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="trashTitle"><div class="modal-header"><h2 id="trashTitle" data-ar="🗑️ سلة المحذوفات" data-en="🗑️ Trash">🗑️ سلة المحذوفات</h2><button class="close-btn" id="closeTrash" type="button" aria-label="إغلاق">×</button></div><div class="modal-body" id="trashBody"><div class="saved-list" id="trashList"></div></div><div class="modal-footer"><button class="danger-btn" id="emptyTrashBtn" type="button" style="width:100%;min-height:46px" data-ar="إفراغ السلة نهائيًا" data-en="Empty trash permanently">إفراغ السلة نهائيًا</button></div></section></div>
-<div class="modal" id="msgModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="msgModalTitle"><div class="modal-header"><h2 id="msgModalTitle">الإشعارات</h2><button class="close-btn" id="msgClose" type="button" aria-label="إغلاق">×</button></div><div class="modal-body"><div class="msg-list" id="msgList"></div></div></section></div>
+<div class="modal" id="msgModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="msgModalTitle"><div class="modal-header"><h2 id="msgModalTitle">الإشعارات</h2><button class="close-btn" id="msgClose" type="button" aria-label="إغلاق">×</button></div><div class="modal-body"><div class="msg-status" id="msgStatus" role="status" aria-live="polite"></div><div class="msg-list" id="msgList"></div></div></section></div>
 <div class="modal" id="authModal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
 <div class="modal-header"><h2 id="authTitle">الحساب والمزامنة</h2><button class="close-btn" id="authClose" type="button" aria-label="إغلاق">×</button></div>
 <div class="modal-body">
@@ -628,19 +638,21 @@ $("loadBtn").addEventListener("click",loadAccount);$("usernameInput").addEventLi
 "use strict";
 const $=id=>document.getElementById(id);
 const HIST_KEY="ttVideoHistory",HIST_MAX=100;
-let history=[],busy=false;
+let history=[],busy=false,currentVideo=null;
 const lang=()=>document.documentElement.lang==="en"?"en":"ar";
 try{const h=JSON.parse(localStorage.getItem(HIST_KEY)||"[]");history=Array.isArray(h)?h.filter(x=>x&&typeof x.link==="string"):[]}catch{history=[]}
 function saveHistory(){try{localStorage.setItem(HIST_KEY,JSON.stringify(history))}catch{}}
 const T={
-ar:{title:"تنزيل فيديو تيك توك",sub:"الصق الرابط وافتح الفيديو أو نزّله",navTracker:"عداد المتابعين",navDownloads:"التنزيلات",label:"تنزيل الفيديو",ph:"الصق رابط الفيديو هنا",btn:"فتح الفيديو",busy:"جارٍ جلب الفيديو...",settings:"الإعدادات",theme:"المظهر",dark:"داكن فاخر",light:"فاتح أنيق",lang:"لغة الواجهة",save:"حفظ الإعدادات",close:"إغلاق",hist:"سجل التنزيلات",manage:"إدارة السجل",clear:"مسح سجل التنزيلات",open:"فتح",share:"مشاركة",del:"حذف",dl:"تنزيل",copied:"تم نسخ الرابط",fail:"تعذر جلب هذا الفيديو.",empty:"الصق رابط فيديو تيك توك أولًا.",invalid:"الرابط غير صالح. تحقق من رابط الفيديو.",notTk:"أدخل رابط فيديو من تيك توك.",noDirect:"لم يوفر المصدر رابطًا مباشرًا بدون علامة مائية لهذا الفيديو.",noExtract:"تعذر استخراج الفيديو. جرّب رابطًا آخر.",conn:"تعذر الاتصال بمصدر البيانات (",timeout:"انتهت مهلة الاتصال، حاول مجددًا",locale:"ar"},
-en:{title:"TikTok video downloader",sub:"Paste the link, then open or download the video",navTracker:"Followers",navDownloads:"Downloads",label:"Download video",ph:"Paste video link here",btn:"Open video",busy:"Getting video…",settings:"Settings",theme:"Theme",dark:"Dark luxe",light:"Light elegant",lang:"Interface language",save:"Save settings",close:"Close",hist:"Download history",manage:"Manage history",clear:"Clear download history",open:"Open",share:"Share",del:"Delete",dl:"Download",copied:"Link copied",fail:"Could not get this video.",empty:"Paste a TikTok video link first.",invalid:"Invalid link. Check the video URL.",notTk:"Enter a TikTok video link.",noDirect:"The source did not provide a direct no-watermark link for this video.",noExtract:"Could not extract the video. Try another link.",conn:"Could not reach the data source (",timeout:"Connection timed out, try again",locale:"en-US"}
+ar:{title:"تنزيل فيديو تيك توك",sub:"الصق الرابط ثم اجلب الفيديو أو نزّله",navTracker:"عداد المتابعين",navDownloads:"التنزيلات",label:"تنزيل الفيديو",ph:"الصق رابط الفيديو هنا",btn:"جلب الفيديو",busy:"جارٍ جلب الفيديو...",settings:"الإعدادات",theme:"المظهر",dark:"داكن فاخر",light:"فاتح أنيق",lang:"لغة الواجهة",save:"حفظ الإعدادات",close:"إغلاق",hist:"سجل التنزيلات",manage:"إدارة السجل",clear:"مسح سجل التنزيلات",open:"فتح",share:"مشاركة",del:"حذف",dl:"تنزيل",copied:"تم نسخ الرابط",saved:"بدأ حفظ الفيديو",fallback:"تعذّر التنزيل المباشر؛ فُتح رابط الفيديو.",shared:"تمت مشاركة الفيديو",sharedLink:"تمت مشاركة الرابط",copyFailed:"تعذّر نسخ الرابط. انسخه يدويًا من سجل الفيديو.",result:"الفيديو جاهز",author:"الحساب",copy:"نسخ الرابط",openTikTok:"فتح في تيك توك",saveVideo:"حفظ الفيديو",noDirect:"لم يوفر المصدر رابط MP4 لهذا الفيديو. يمكنك مشاركة رابطه أو فتحه في تيك توك.",noExtract:"تعذر استخراج الفيديو. جرّب رابطًا آخر.",fail:"تعذر جلب هذا الفيديو.",empty:"الصق رابط فيديو تيك توك أولًا.",invalid:"الرابط غير صالح. تحقق من رابط الفيديو.",notTk:"أدخل رابط فيديو من تيك توك.",conn:"تعذر الاتصال بمصدر البيانات (",timeout:"انتهت مهلة الاتصال، حاول مجددًا",locale:"ar"},
+en:{title:"TikTok video downloader",sub:"Paste the link, then get or save the video",navTracker:"Followers",navDownloads:"Downloads",label:"Download video",ph:"Paste video link here",btn:"Get video",busy:"Getting video…",settings:"Settings",theme:"Theme",dark:"Dark luxe",light:"Light elegant",lang:"Interface language",save:"Save settings",close:"Close",hist:"Download history",manage:"Manage history",clear:"Clear download history",open:"Open",share:"Share",del:"Delete",dl:"Download",copied:"Link copied",saved:"Video download started",fallback:"Direct download failed; the video link was opened.",shared:"Video shared",sharedLink:"Link shared",copyFailed:"Could not copy the link. Copy it manually from the video history.",result:"Video ready",author:"Account",copy:"Copy link",openTikTok:"Open in TikTok",saveVideo:"Save video",noDirect:"No MP4 link was provided for this video. You can share its link or open it in TikTok.",noExtract:"Could not extract the video. Try another link.",fail:"Could not get this video.",empty:"Paste a TikTok video link first.",invalid:"Invalid link. Check the video URL.",notTk:"Enter a TikTok video link.",conn:"Could not reach the data source (",timeout:"Connection timed out, try again",locale:"en-US"}
 };
 const L=()=>T[lang()];
 function applyDl(){
   const t=L();
   $("dlTitle").textContent=t.title;$("dlSub").textContent=t.sub;$("dlLabel").textContent=t.label;
   $("dlInput").placeholder=t.ph;if(!busy)$("dlOpenBtn").textContent=t.btn;
+  $("dlSaveBtn").textContent=t.saveVideo;$("dlShareBtn").textContent=t.share;$("dlCopyBtn").textContent=t.copy;$("dlTikTokBtn").textContent=t.openTikTok;
+  $("dlResultTitle").textContent=t.result;
   $("dlHistTitle").textContent=t.hist;
   $("navSettingsText").textContent=t.settings;$("navTrackerText").textContent=t.navTracker;$("navDownloadsText").textContent=t.navDownloads;
   renderHistory();
@@ -684,11 +696,10 @@ async function makeThumb(covers){
 async function resolveVideo(videoUrl){
   const json=await fetchJson("https://www.tikwm.com/api/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:new URLSearchParams({url:videoUrl,hd:"1"}).toString()},20000);
   if(!json||Number(json.code)!==0||!json.data)throw new Error(json?.msg||L().noExtract);
-  const data=json.data,directUrl=data.hdplay||data.play;
-  if(typeof directUrl!=="string"||!/^https?:\/\//i.test(directUrl))throw new Error(L().noDirect);
   const norm=u=>{if(typeof u!=="string"||!u.trim())return"";u=u.trim();if(u.startsWith("//"))return"https:"+u;if(u.startsWith("/"))return"https://www.tikwm.com"+u;return/^https?:\/\//i.test(u)?u:""};
+  const data=json.data,directUrl=norm(data.play)||norm(data.wmplay)||norm(data.hdplay);
   const covers=[data.cover,data.origin_cover,data.ai_dynamic_cover,data.dynamic_cover].map(norm).filter((u,i,a)=>u&&a.indexOf(u)===i);
-  return{directUrl,title:String(data.title||"").trim(),author:String(data.author?.unique_id||"").trim(),covers,thumb:await makeThumb(covers)};
+  return{link:videoUrl,directUrl,title:String(data.title||"").trim(),author:String(data.author?.unique_id||"").trim(),covers,thumb:await makeThumb(covers)};
 }
 function addHistory(link,info){
   history=history.filter(x=>x.link!==link);
@@ -708,7 +719,8 @@ async function openVideo(link,trigger){
   try{
     const info=await resolveVideo(link);
     addHistory(link,info);
-    target=info.directUrl;
+    if(info.directUrl)target=info.directUrl;
+    else setVideoStatus(L().noDirect,true);
   }catch(error){
     setVideoStatus(error.message||L().fail,true);
   }finally{
@@ -717,16 +729,73 @@ async function openVideo(link,trigger){
   }
   if(target)window.location.assign(target);
 }
+async function fetchVideo(link){
+  if(busy)return;
+  busy=true;
+  const button=$("dlOpenBtn");
+  button.disabled=true;button.textContent=L().busy;
+  currentVideo=null;$("dlResult").hidden=true;setVideoStatus("");
+  try{
+    const info=await resolveVideo(link);
+    currentVideo=info;addHistory(link,info);
+    $("dlResultTitle").textContent=info.title||L().result;
+    $("dlResultMeta").textContent=(info.author?"@"+info.author+" · ":"")+link;
+    $("dlSaveBtn").disabled=!info.directUrl;
+    $("dlShareBtn").disabled=!info.link;
+    $("dlCopyBtn").disabled=!info.link;
+    $("dlTikTokBtn").disabled=!info.link;
+    $("dlResult").hidden=false;
+    if(!info.directUrl)setVideoStatus(L().noDirect,true);
+  }catch(error){setVideoStatus(error.message||L().fail,true)}
+  finally{busy=false;button.disabled=false;button.textContent=L().btn}
+}
 function onMainOpen(){
   let link;
   try{link=extractTikTokVideoUrl($("dlInput").value)}
   catch(error){setVideoStatus(error.message,true);return}
-  openVideo(link,null);
+  fetchVideo(link);
+}
+function safeFilename(item){
+  const base=(item.title||item.author||"tiktok-video").replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-").replace(/\s+/g,"-").replace(/-+/g,"-").replace(/^\.+/,"").slice(0,80);
+  return (base||"tiktok-video")+".mp4";
+}
+async function copyLink(link){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{await navigator.clipboard.writeText(link)}
+      catch{
+        const input=document.createElement("textarea");input.value=link;input.style.position="fixed";input.style.opacity="0";
+        document.body.appendChild(input);input.select();
+        const copied=document.execCommand("copy");input.remove();if(!copied)throw new Error("copy");
+      }
+    }else{
+      const input=document.createElement("textarea");input.value=link;input.style.position="fixed";input.style.opacity="0";
+      document.body.appendChild(input);input.select();
+      const copied=document.execCommand("copy");input.remove();if(!copied)throw new Error("copy");
+    }
+    setVideoStatus(L().copied);return true;
+  }catch{setVideoStatus(L().copyFailed,true);return false}
 }
 async function shareItem(item){
-  const data={title:item.title||"TikTok",url:item.link};
-  if(navigator.share){try{await navigator.share(data)}catch{}return}
-  try{await navigator.clipboard.writeText(item.link);setVideoStatus(L().copied)}catch{}
+  const link=item.link;if(!link){setVideoStatus(L().invalid,true);return}
+  if(navigator.share){
+    if(item.directUrl&&typeof File==="function"){
+      try{
+        const response=await fetch(item.directUrl,{referrerPolicy:"no-referrer"});
+        if(!response.ok)throw new Error("download");
+        const file=new File([await response.blob()],safeFilename(item),{type:"video/mp4"});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){
+          await navigator.share({title:item.title||"TikTok",text:item.title||"",files:[file]});
+          setVideoStatus(L().shared);return;
+        }
+      }catch(error){if(error.name==="AbortError")return}
+    }
+    try{
+      await navigator.share({title:item.title||"TikTok",url:link});
+      setVideoStatus(L().sharedLink);return;
+    }catch(error){if(error.name==="AbortError")return}
+  }
+  await copyLink(link);
 }
 const DL_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>';
 const TRASH_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
@@ -743,43 +812,46 @@ function startCounter(btn){
 }
 /* تنزيل مباشر إلى الهاتف؛ وإن رفض المتصفح الطلب يُفتح الفيديو ليُنزَّل من قائمة ⋮ */
 async function downloadItem(item,btn){
-  if(btn.disabled)return;
-  btn.disabled=true;
+  if(btn&&btn.disabled)return;
+  const counter=btn&&btn.classList.contains("mini-btn")?startCounter(btn):null;
+  if(btn)btn.disabled=true;
   setVideoStatus("");
-  const c=startCounter(btn);
   let info;
-  try{info=await resolveVideo(item.link)}
-  catch(error){c.stop();setVideoStatus(error.message||L().fail,true);btn.disabled=false;return}
+  try{info=item.directUrl?item:await resolveVideo(item.link)}
+  catch(error){if(counter)counter.stop();setVideoStatus(error.message||L().fail,true);if(btn)btn.disabled=false;return}
+  if(!info.directUrl){if(counter)counter.stop();setVideoStatus(L().noDirect,true);if(btn)btn.disabled=false;return}
   try{
-    c.cap=Math.max(c.cap,30);
+    if(counter)counter.cap=Math.max(counter.cap,30);
     const res=await fetch(info.directUrl,{referrerPolicy:"no-referrer"});
     if(!res.ok)throw new Error("http");
     const total=Number(res.headers.get("content-length"))||0;
     let blob;
     if(res.body&&res.body.getReader&&total){
       const reader=res.body.getReader(),chunks=[];let got=0;
-      c.cap=c.target;
+      if(counter)counter.cap=counter.target;
       for(;;){
         const {done,value}=await reader.read();
         if(done)break;
         chunks.push(value);got+=value.length;
-        c.target=Math.max(c.target,Math.min(99,20+Math.floor(got/total*79)));c.cap=c.target;
+        if(counter){counter.target=Math.max(counter.target,Math.min(99,20+Math.floor(got/total*79)));counter.cap=counter.target}
       }
       blob=new Blob(chunks,{type:"video/mp4"});
     }else{
-      c.cap=92;
+      if(counter)counter.cap=92;
       blob=await res.blob();
     }
     if(!blob.size)throw new Error("empty");
-    await c.finish();
+    if(counter)await counter.finish();
     const a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="tiktok-"+(item.author||"video")+"-"+Date.now()+".mp4";
+    a.download=safeFilename(info);
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    c.stop();btn.disabled=false;
+    if(counter)counter.stop();if(btn)btn.disabled=false;
+    setVideoStatus(L().saved);
   }catch{
-    c.stop();btn.disabled=false;
+    if(counter)counter.stop();if(btn)btn.disabled=false;
+    setVideoStatus(L().fallback,true);
     window.location.assign(info.directUrl);
   }
 }
@@ -812,6 +884,10 @@ function renderHistory(){
 }
 $("dlOpenBtn").addEventListener("click",onMainOpen);
 $("dlInput").addEventListener("keydown",e=>{if(e.key==="Enter")onMainOpen()});
+$("dlSaveBtn").addEventListener("click",()=>currentVideo&&downloadItem(currentVideo,$("dlSaveBtn")));
+$("dlShareBtn").addEventListener("click",()=>currentVideo&&shareItem(currentVideo));
+$("dlCopyBtn").addEventListener("click",()=>currentVideo&&copyLink(currentVideo.link));
+$("dlTikTokBtn").addEventListener("click",()=>{if(currentVideo?.link)window.open(currentVideo.link,"_blank","noopener,noreferrer")});
 
 
 $("clearDlHistoryBtn").addEventListener("click",()=>{history=[];saveHistory();renderHistory()});
@@ -844,10 +920,27 @@ var READ_KEY="ttReadMessages";
 var byId=function(id){return document.getElementById(id)};
 var lang=function(){return document.documentElement.lang==="en"?"en":"ar"};
 var pick=function(v){return v&&typeof v==="object"?(v[lang()]||v.ar||v.en||""):String(v||"")};
-function messages(){return Array.isArray(window.APP_MESSAGES)?window.APP_MESSAGES.filter(function(m){return m&&m.id}):[]}
+var remoteMessages=[];
+var announcementRequest=null;
+var announcementStatus="";
+function messages(){
+  var all=(Array.isArray(window.APP_MESSAGES)?window.APP_MESSAGES:[]).concat(remoteMessages),seen=Object.create(null);
+  return all.filter(function(m){if(!m||!m.id||seen[m.id])return false;seen[m.id]=true;return true})
+}
 function readList(){try{var a=JSON.parse(localStorage.getItem(READ_KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function saveRead(list){try{localStorage.setItem(READ_KEY,JSON.stringify(list))}catch(e){}}
 function isRead(list,id){return list.indexOf(id)!==-1}
+function setAnnouncementStatus(kind){
+  announcementStatus=kind;
+  var en=lang()==="en",status=byId("msgStatus");
+  var messagesByState={
+    loading:en?"Refreshing admin announcements…":"جارٍ تحديث إعلانات الإدارة…",
+    unavailable:en?"Admin announcements are unavailable; showing local messages.":"تعذّر تحميل إعلانات الإدارة؛ تُعرض الرسائل المحلية.",
+    error:en?"Could not refresh admin announcements; local messages are still available.":"تعذّر تحديث إعلانات الإدارة؛ الرسائل المحلية متاحة."
+  };
+  status.textContent=messagesByState[kind]||"";
+  status.classList.toggle("error",kind==="error"||kind==="unavailable");
+}
 function unreadCount(){var r=readList();return messages().filter(function(m){return!isRead(r,m.id)}).length}
 function refreshBadge(){
   var n=unreadCount(),b=byId("bellBadge"),btn=byId("bellBtn");
@@ -860,6 +953,7 @@ function render(){
   var en=lang()==="en",list=byId("msgList");
   byId("msgModalTitle").textContent=en?"Notifications":"الإشعارات";
   byId("msgClose").setAttribute("aria-label",en?"Close":"إغلاق");
+  setAnnouncementStatus(announcementStatus);
   list.replaceChildren();
   var all=messages();
   if(!all.length){var e=document.createElement("div");e.className="msg-empty";e.textContent=en?"No notifications yet.":"لا توجد إشعارات حاليًا.";list.appendChild(e);return}
@@ -876,21 +970,45 @@ function render(){
     if(isNew){var tag=document.createElement("span");tag.className="msg-new-tag";tag.textContent=en?"New":"جديد";top.appendChild(tag)}
     var body=document.createElement("div");body.className="msg-body";body.textContent=pick(m.body);
     card.appendChild(top);card.appendChild(body);
-    if(m.url){
-      var a=document.createElement("a");a.className="msg-action";a.href=m.url;a.target="_blank";a.rel="noopener noreferrer";
+    var actionUrl="";
+    try{var parsedUrl=new URL(m.url);if(parsedUrl.protocol==="https:")actionUrl=parsedUrl.href}catch(e){}
+    if(actionUrl){
+      var a=document.createElement("a");a.className="msg-action";a.href=actionUrl;a.target="_blank";a.rel="noopener noreferrer";
       a.textContent=pick(m.buttonText)||(en?"Open":"فتح");
       card.appendChild(a);
     }
     list.appendChild(card);
   });
 }
+function markMessagesRead(){
+  var r=readList();
+  messages().forEach(function(m){if(!isRead(r,m.id))r.push(m.id)});
+  saveRead(r);refreshBadge();
+}
+function loadAnnouncements(markRead){
+  if(announcementRequest)return announcementRequest;
+  if(typeof window.ttLoadAnnouncements!=="function"){
+    setAnnouncementStatus("unavailable");
+    return Promise.resolve();
+  }
+  setAnnouncementStatus("loading");
+  announcementRequest=window.ttLoadAnnouncements().then(function(result){
+    remoteMessages=result.announcements||[];
+    if(markRead||byId("msgModal").classList.contains("open"))markMessagesRead();
+    setAnnouncementStatus((result.errors||[]).length?"error":"");
+    refreshBadge();
+    if(byId("msgModal").classList.contains("open"))render();
+  }).catch(function(){
+    setAnnouncementStatus("error");
+  }).then(function(){announcementRequest=null});
+  return announcementRequest;
+}
 function openMsgs(){
   var r=readList();
   lastNew=messages().filter(function(m){return!isRead(r,m.id)}).map(function(m){return m.id});
-  render();
-  messages().forEach(function(m){if(!isRead(r,m.id))r.push(m.id)});
-  saveRead(r);refreshBadge();
-  var modal=byId("msgModal");modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+  var modal=byId("msgModal");
+  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+  markMessagesRead();render();loadAnnouncements(true);
 }
 function closeMsgs(){
   var modal=byId("msgModal");if(!modal.classList.contains("open"))return;
@@ -903,8 +1021,10 @@ function init(){
     byId("msgModal").addEventListener("click",function(e){if(e.target===byId("msgModal"))closeMsgs()});
     document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMsgs()});
     new MutationObserver(function(){refreshBadge();if(byId("msgModal").classList.contains("open"))render()}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+    window.addEventListener("tt-announcements-ready",function(){loadAnnouncements(byId("msgModal").classList.contains("open"))});
     refreshBadge();
-  }catch(err){}
+    loadAnnouncements(false);
+  }catch(err){setAnnouncementStatus("unavailable")}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

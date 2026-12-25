@@ -140,6 +140,10 @@ function renderUser(user) {
 
 function authErrorMessage(error) {
   const code = error && error.code;
+  const detail = String(error && error.message || "").toLowerCase();
+  if (detail.includes("disallowed_useragent")) {
+    return "يرفض Google تسجيل الدخول من نافذة WebView هذه. افتح التطبيق في المتصفح أو استخدم البريد وكلمة المرور.";
+  }
   const messages = {
     "auth/invalid-email": "صيغة البريد الإلكتروني غير صحيحة.",
     "auth/user-not-found": "تعذّر تسجيل الدخول بهذه البيانات.",
@@ -150,10 +154,11 @@ function authErrorMessage(error) {
     "auth/too-many-requests": "محاولات كثيرة؛ انتظر قليلًا ثم حاول مجددًا.",
     "auth/network-request-failed": "تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا.",
     "auth/operation-not-allowed": "طريقة الدخول هذه غير مفعّلة في إعدادات Firebase.",
-    "auth/unauthorized-domain": "هذا النطاق غير مضاف إلى النطاقات المصرّح بها في Firebase.",
+    "auth/unauthorized-domain": "هذا النطاق غير معتمد من Firebase. أضف akowdnet-beep.github.io وtiktok-counter-admin.pages.dev وlocalhost إلى Authorized domains.",
     "auth/popup-closed-by-user": "أُغلقت نافذة Google قبل إكمال تسجيل الدخول.",
-    "auth/popup-blocked": "حُظرت نافذة Google؛ جارٍ تجربة تسجيل الدخول بإعادة التوجيه.",
-    "auth/operation-not-supported-in-this-environment": "هذه البيئة لا تدعم نافذة الدخول؛ جارٍ تجربة إعادة التوجيه.",
+    "auth/popup-blocked": "حُظرت نافذة Google. اسمح بالنوافذ المنبثقة أو أعد المحاولة من متصفح آخر.",
+    "auth/disallowed-useragent": "يرفض Google تسجيل الدخول من نافذة WebView هذه. افتح التطبيق في المتصفح أو استخدم البريد وكلمة المرور.",
+    "auth/operation-not-supported-in-this-environment": "هذه البيئة لا تدعم نافذة الدخول. افتح التطبيق في المتصفح أو استخدم البريد وكلمة المرور.",
     "auth/account-exists-with-different-credential": "يوجد حساب بهذا البريد باستخدام طريقة دخول أخرى."
   };
   return messages[code] || "تعذّر إكمال العملية. تحقق من البيانات والاتصال ثم حاول مجددًا.";
@@ -406,10 +411,73 @@ async function initializeFirebase() {
     } catch {
       setCloudStatus("تعذّر تفعيل استمرار الجلسة؛ سجّل الدخول مجددًا عند فتح التطبيق.", "error");
     }
+    let redirectErrorMessage = "";
+    const redirectResult = await sdk.getRedirectResult(auth).catch(error => {
+      redirectErrorMessage = authErrorMessage(error);
+      return null;
+    });
     sdk.onAuthStateChanged(auth, user => {
       handleUser(user).catch(() => setCloudStatus("تعذّرت استعادة حالة الحساب.", "error"));
+      if (redirectErrorMessage) {
+        setMessage(redirectErrorMessage, true);
+        redirectErrorMessage = "";
+      } else if (redirectResult?.user) {
+        setMessage("تم تسجيل الدخول باستخدام Google.");
+      }
     }, () => setCloudStatus("تعذّرت استعادة حالة الحساب.", "error"));
-    sdk.getRedirectResult(auth).catch(error => setMessage(authErrorMessage(error), true));
+    window.ttLoadAnnouncements = async () => {
+      const outcomes = await Promise.allSettled([
+        sdk.getDoc(sdk.doc(db, "app_config", "main")),
+        sdk.getDocs(sdk.query(
+          sdk.collection(db, "announcements"),
+          sdk.where("enabled", "==", true)
+        ))
+      ]);
+      const announcements = [];
+      const errors = [];
+      const add = (id, value, requireEnabled = false) => {
+        if (!value || typeof value !== "object" ||
+            (requireEnabled && value.enabled !== true) ||
+            value.enabled === false || value.active === false || value.isActive === false) return;
+        const title = value.title || value.heading ||
+          (value.title_ar || value.title_en ? { ar: value.title_ar, en: value.title_en } : "");
+        const body = value.body || value.message || value.text || value.description || value.content ||
+          (value.body_ar || value.body_en ? { ar: value.body_ar, en: value.body_en } : "");
+        if (!title && !body) return;
+        announcements.push({
+          ...value,
+          id: "firestore:" + id,
+          title: title || { ar: "إعلان", en: "Announcement" },
+          body,
+          date: value.date || value.createdAt?.toDate?.()?.toLocaleDateString?.("ar") || "",
+          url: value.url || value.link || "",
+          buttonText: value.buttonText || value.actionText || "",
+          icon: value.icon || "📢"
+        });
+      };
+      if (outcomes[0].status === "fulfilled") {
+        const config = outcomes[0].value;
+        if (config.exists()) {
+          const data = config.data();
+          const values = data.announcements || data.messages || data.announcement;
+          if (Array.isArray(values)) values.forEach((item, index) => add(item?.id || index, item));
+          else if (values && typeof values === "object") {
+            if (values.title || values.body || values.message || values.text) add("main", values);
+            else Object.entries(values).forEach(([id, item]) => add(id, item));
+          }
+          if (data.title || data.body || data.message || data.text) add("main", data);
+        }
+      } else {
+        errors.push(outcomes[0].reason);
+      }
+      if (outcomes[1].status === "fulfilled") {
+        outcomes[1].value.forEach(item => add(item.id, item.data(), true));
+      } else {
+        errors.push(outcomes[1].reason);
+      }
+      return { announcements, errors };
+    };
+    window.dispatchEvent(new Event("tt-announcements-ready"));
   } catch {
     setCloudStatus("خدمة الحساب غير متاحة الآن؛ يمكنك متابعة استخدام التطبيق محليًا.", "error");
   }
@@ -452,24 +520,25 @@ $("authGoogleBtn").addEventListener("click", async () => {
     return;
   }
   const provider = new sdk.GoogleAuthProvider();
+  const userAgent = navigator.userAgent || "";
+  const androidWebView = /Android/i.test(userAgent) &&
+    (/\bwv\b|;\s*wv\)|Version\/[\d.]+.*Chrome\/[\d.]+.*Mobile/i.test(userAgent));
+  const hasNativeBridge = Boolean(window.Android || window.TikTokCounterAndroid ||
+    window.ReactNativeWebView || window.webkit?.messageHandlers);
+  if (androidWebView && !hasNativeBridge) {
+    setMessage("لا يمكن لـ Google تسجيل الدخول داخل WebView على Android. استخدم البريد وكلمة المرور، أو افتح رابط التطبيق في Chrome.", true);
+    return;
+  }
+  const mobileOrWebView = /Android|iPhone|iPad|iPod|Mobile|;\s*wv\)|\bwv\b|FBAN|FBAV|Instagram|TikTok/i.test(userAgent);
   try {
-    await sdk.signInWithPopup(auth, provider);
-  } catch (error) {
-    const fallbackCodes = [
-      "auth/popup-blocked",
-      "auth/operation-not-supported-in-this-environment",
-      "auth/web-storage-unsupported"
-    ];
-    if (!fallbackCodes.includes(error.code)) {
-      setMessage(authErrorMessage(error), true);
-      return;
-    }
-    setMessage("تعذّر فتح النافذة؛ جارٍ تحويلك إلى تسجيل الدخول من Google.");
-    try {
+    if (mobileOrWebView) {
+      setMessage("جارٍ تحويلك إلى Google لتسجيل الدخول…");
       await sdk.signInWithRedirect(auth, provider);
-    } catch (redirectError) {
-      setMessage(authErrorMessage(redirectError), true);
+    } else {
+      await sdk.signInWithPopup(auth, provider);
     }
+  } catch (error) {
+    setMessage(authErrorMessage(error), true);
   }
 });
 
