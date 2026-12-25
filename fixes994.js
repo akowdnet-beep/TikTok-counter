@@ -19,7 +19,7 @@ header{transform:translateY(-4px)}
 .app-icon-img{width:44px;height:44px;object-fit:contain;border-radius:12px;flex:0 0 auto}
 `;document.head.appendChild(css);
 function ready(fn){document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn()}
-ready(function(){
+ready(function(){const g=document.getElementById('authGoogleBtn');if(g)g.style.display='none';document.querySelectorAll('button').forEach(b=>{if(/Google|جوجل/.test(b.textContent))b.style.display='none'});
  // header icon complete uncropped
  document.querySelectorAll('header img,header svg').forEach(function(el,i){if(i===0){const img=document.createElement('img');img.src='1000141986_22_r71f.png';img.alt='';img.className='app-icon-img';el.replaceWith(img)}});
  // account person icon in header like bell
@@ -49,7 +49,7 @@ ready(function(){
  let saving=false;
  window.__saveProgress=function(p){saving=true;if(!wrap)return;wrap.style.display='block';p=Math.max(1,Math.min(100,Math.round(p)));document.getElementById('saveProgressFill').style.width=p+'%';document.getElementById('saveProgressText').textContent='جارٍ الحفظ… '+p+'%'};
  window.__saveComplete=function(ok,msg){window.__saveProgress(ok?100:1);const t=document.getElementById('saveProgressText');if(t)t.textContent=msg||(ok?'اكتمل الحفظ 100% ✓':'تعذر الحفظ');const onDownloads=document.getElementById('page-downloads')?.classList.contains('active');if(ok&&(!onDownloads||document.hidden)&&window.AndroidBridge&&AndroidBridge.notifyDownloadComplete)AndroidBridge.notifyDownloadComplete();setTimeout(()=>{if(wrap)wrap.style.display='none';saving=false},3500)};
- const saveBtn=document.getElementById('dlSaveBtn');if(saveBtn)saveBtn.addEventListener('click',()=>window.__saveProgress(1),true);
+ const vb=document.createElement('button');vb.id='resendVerifyBtn';vb.type='button';vb.className='mini-btn';vb.textContent='إعادة إرسال رابط تحقق البريد';vb.onclick=()=>window.__resendVerification&&window.__resendVerification();const am=document.getElementById('authMessage')||document.querySelector('.auth-message');if(am)am.after(vb);const saveBtn=document.getElementById('dlSaveBtn');if(saveBtn)saveBtn.addEventListener('click',()=>{window.__saveProgress(1);if(window.AndroidBridge&&AndroidBridge.adAction)AndroidBridge.adAction()},true);
  // tell Android whether downloads page active (for completion notification rule)
  function reportPage(){const on=document.getElementById('page-downloads')?.classList.contains('active');if(window.AndroidBridge&&AndroidBridge.setDownloadsPageActive)AndroidBridge.setDownloadsPageActive(!!on)}
  document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>setTimeout(reportPage,50)));reportPage();

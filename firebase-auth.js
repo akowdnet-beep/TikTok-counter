@@ -298,7 +298,7 @@ async function saveSnapshot(uid, revision, updatedAt) {
   return true;
 }
 
-async function synchronize(uid, force = false) {
+async function synchronize(uid, force = false) { if(currentUser&&!currentUser.emailVerified){setMessage("تحقق من بريدك أولًا: افتح رابط التحقق المرسل إلى "+(currentUser.email||"بريدك")+" ثم أعد تسجيل الدخول. المزامنة متوقفة حتى التحقق.",true);return;}
   if (!uid || currentUser?.uid !== uid || !online || !db) {
     if (!online) setCloudStatus("غير متصل؛ التغييرات محفوظة محليًا وستُزامن عند عودة الاتصال.");
     return;
@@ -500,7 +500,7 @@ refs.form.addEventListener("submit", async event => {
   setMessage(createAccount ? "جارٍ إنشاء الحساب…" : "جارٍ تسجيل الدخول…");
   try {
     if (createAccount) {
-      const credential = await sdk.createUserWithEmailAndPassword(auth, email, password);
+      const credential = await sdk.createUserWithEmailAndPassword(auth, email, password); try{await sdk.sendEmailVerification(auth.currentUser);}catch(e){} setMessage("تم إنشاء الحساب. أرسلنا رابط تحقق إلى بريدك؛ افتح الرابط ثم سجّل الدخول لتفعيل المزامنة.");
       await sdk.updateProfile(credential.user, { displayName });
       await persistProfile(credential.user);
     } else {
@@ -515,7 +515,7 @@ refs.form.addEventListener("submit", async event => {
 });
 
 window.__nativeGoogleResult = async (idToken) => { try { const cred = sdk.GoogleAuthProvider.credential(idToken); await sdk.signInWithCredential(auth, cred); setMessage("تم تسجيل الدخول بـ Google بنجاح."); } catch(e) { setMessage(authErrorMessage(e), true); } };
-$("authGoogleBtn").addEventListener("click", async () => {
+$("authGoogleBtn").style.display="none"; $("authGoogleBtn").addEventListener("click", async () => { setMessage("تسجيل الدخول بالبريد فقط.",true); return;
   if (!auth || !sdk) {
     setMessage("خدمة الحساب غير متاحة الآن؛ حاول مجددًا لاحقًا.", true);
     return;
@@ -610,3 +610,5 @@ window.addEventListener("offline", () => {
 setAuthMode(false);
 renderUser(null);
 initializeFirebase();
+
+window.__resendVerification=async()=>{try{if(auth&&sdk&&auth.currentUser){await sdk.sendEmailVerification(auth.currentUser);setMessage("أعدنا إرسال رابط التحقق إلى بريدك.");}}catch(e){setMessage(authErrorMessage(e),true)}};
