@@ -514,6 +514,7 @@ refs.form.addEventListener("submit", async event => {
   }
 });
 
+window.__nativeGoogleResult = async (idToken) => { try { const cred = sdk.GoogleAuthProvider.credential(idToken); await sdk.signInWithCredential(auth, cred); setMessage("تم تسجيل الدخول بـ Google بنجاح."); } catch(e) { setMessage(authErrorMessage(e), true); } };
 $("authGoogleBtn").addEventListener("click", async () => {
   if (!auth || !sdk) {
     setMessage("خدمة الحساب غير متاحة الآن؛ حاول مجددًا لاحقًا.", true);
@@ -523,7 +524,7 @@ $("authGoogleBtn").addEventListener("click", async () => {
   const userAgent = navigator.userAgent || "";
   const androidWebView = /Android/i.test(userAgent) &&
     (/\bwv\b|;\s*wv\)|Version\/[\d.]+.*Chrome\/[\d.]+.*Mobile/i.test(userAgent));
-  const hasNativeBridge = Boolean(window.Android || window.TikTokCounterAndroid ||
+  const hasNativeBridge = Boolean(window.AndroidBridge || window.Android || window.TikTokCounterAndroid ||
     window.ReactNativeWebView || window.webkit?.messageHandlers);
   if (androidWebView && !hasNativeBridge) {
     setMessage("لا يمكن لـ Google تسجيل الدخول داخل WebView على Android. استخدم البريد وكلمة المرور، أو افتح رابط التطبيق في Chrome.", true);
