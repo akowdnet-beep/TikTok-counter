@@ -62,3 +62,4 @@ ready(function(){const g=document.getElementById('authGoogleBtn');if(g)g.style.d
 });
 })();
 setInterval(function(){var h=document.querySelector('header'),b=document.getElementById('bellBtn'),a=document.getElementById('accountOpenBtn');if(b)b.style.display='inline-flex';if(a&&h&&a.parentNode!==h){if(b&&b.parentNode===h)b.after(a);else h.appendChild(a)}},600);
+setInterval(function(){var b=document.getElementById('bellBtn'),a=document.getElementById('accountOpenBtn');if(b){b.style.cssText='position:fixed;top:14px;left:14px;z-index:9999;display:inline-flex;width:42px;height:42px;border-radius:50%;align-items:center;justify-content:center'}if(a){a.style.cssText='position:fixed;top:14px;left:64px;z-index:9999;display:inline-flex;width:42px;height:42px;border-radius:50%;align-items:center;justify-content:center;background:#20304a;color:#fff;border:1px solid #35507a'}},600);
