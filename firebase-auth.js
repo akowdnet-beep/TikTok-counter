@@ -496,7 +496,7 @@ refs.form.addEventListener("submit", async event => {
     setMessage("أكمل الحقول المطلوبة.", true);
     return;
   }
-  refs.submit.disabled = true;
+  const confirmPw=document.getElementById("authConfirmPassword");if(createAccount&&confirmPw&&confirmPw.value!==password){setMessage("كلمتا المرور غير متطابقتين.",true);return;} refs.submit.disabled = true;
   setMessage(createAccount ? "جارٍ إنشاء الحساب…" : "جارٍ تسجيل الدخول…");
   try {
     if (createAccount) {
