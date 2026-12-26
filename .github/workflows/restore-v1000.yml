@@ -1,0 +1,75 @@
+name: Restore v10.0.0 and signed APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/restore-v1000.yml']
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Restore old shape and apply requested fixes only
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,os
+          OLD='0b1f414a2df817e9fb3d402dc67bb31c02ee80f8'
+          src=open('fixes999.js').read() if os.path.exists('fixes999.js') else ''
+          for sel in [r'\.page',r'\.card',r'body',r'\.container',r'\.wrap']:
+              src=re.sub(sel+r'\{[^}]*\}','',src)
+          src=src.replace('left:62px','left:__BELL__').replace('left:12px','left:62px').replace('left:__BELL__','left:12px')
+          src+="\n;(function(){var s=document.createElement('style');s.textContent='#bellBtn{position:fixed!important;top:12px!important;left:12px!important;right:auto!important;width:44px!important;height:44px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:9999!important}#accountBtn{position:fixed!important;top:12px!important;left:62px!important;right:auto!important;width:44px!important;height:44px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:9999!important}';document.head.appendChild(s);})();\n"
+          subprocess.run(['git','checkout',OLD,'--','index.html'],check=True)
+          subprocess.run(['git','checkout',OLD,'--','fixes997.js'],check=False)
+          open('fixes1000.js','w').write(src)
+          for f in ['fixes999.js','fixes998.js']:
+              if os.path.exists(f): os.remove(f)
+          h=open('index.html').read()
+          h=re.sub(r'<script[^>]+fixes99[89]\.js[^>]*></script>','',h)
+          tag='<script src="fixes1000.js?v=1000"></script>'
+          h=h.replace('</body>',tag+'</body>') if '</body>' in h else h+tag
+          h=h.replace('v9.9.9','v10.0.0').replace('v9.9.8','v10.0.0').replace('v9.9.7','v10.0.0')
+          open('index.html','w').write(h)
+          p='android/app/build.gradle'
+          if os.path.exists(p):
+              g=open(p).read();g=re.sub(r'versionCode\s+\d+','versionCode 1000',g);g=re.sub(r"versionName\s+['\"][^'\"]+['\"]","versionName '10.0.0'",g);open(p,'w').write(g)
+          print('restored from',OLD)
+          PY
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m 'v10.0.0 restore pre-998 shape bell top-left account beside requested fixes only' || echo no-changes
+          git push origin HEAD:main
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+      - name: Build signed APK with original key only
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
+          mkdir -p android/app/src/main/assets/www
+          cp index.html fixes1000.js android/app/src/main/assets/www/
+          for f in fixes997.js app.js style.css manifest.json; do [ -f "$f" ] && cp "$f" android/app/src/main/assets/www/ || true; done
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1); echo "$APK"
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --verbose "$APK"
+          cp "$APK" ../TikTok-Counter-v10.0.0.apk
+          sha256sum ../TikTok-Counter-v10.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: TikTok-Counter-v10.0.0, path: TikTok-Counter-v10.0.0.apk}
+      - name: Attach APK to release
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release view v10.0.0 >/dev/null 2>&1 || gh release create v10.0.0 --title 'TikTok Counter v10.0.0' --notes 'Restored pre-998/999 shape/buttons/menus. Bell top-left, account beside close. Requested fixes only. Signed original key.'
+          gh release upload v10.0.0 TikTok-Counter-v10.0.0.apk --clobber
+      - name: Verify live
+        run: |
+          for i in $(seq 1 36); do if curl -fs "https://akowdnet-beep.github.io/TikTok-counter/fixes1000.js?v=$RANDOM" | grep -q 'left:12px' && curl -fs "https://akowdnet-beep.github.io/TikTok-counter/?v=$RANDOM" | grep -q 'fixes1000'; then echo LIVE_OK; exit 0; fi; sleep 10; done; echo LIVE_NOT_UPDATED_YET; exit 1
