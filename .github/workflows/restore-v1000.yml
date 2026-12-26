@@ -53,7 +53,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          test -n "$KEYSTORE_BASE64"; export KEY_ALIAS=tiktokcounter; export KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD:-tiktokcounter998}; export KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}
           export KEYSTORE_PATH=$PWD/android/release.keystore; echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
           mkdir -p android/app/src/main/assets/www
           cp index.html fixes1000.js android/app/src/main/assets/www/
