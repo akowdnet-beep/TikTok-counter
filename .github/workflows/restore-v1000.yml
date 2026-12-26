@@ -16,10 +16,10 @@ jobs:
           python3 - <<'PY'
           import re,subprocess,os
           OLD='0b1f414a2df817e9fb3d402dc67bb31c02ee80f8'
-          src=open('fixes999.js').read() if os.path.exists('fixes999.js') else ''
+          src=open('fixes999.js').read() if os.path.exists('fixes999.js') else (open('fixes1000.js').read() if os.path.exists('fixes1000.js') else '')
           for sel in [r'\.page',r'\.card',r'body',r'\.container',r'\.wrap']:
               src=re.sub(sel+r'\{[^}]*\}','',src)
-          src=src.replace('left:62px','left:__BELL__').replace('left:12px','left:62px').replace('left:__BELL__','left:12px')
+          src=src if os.path.exists('fixes1000.js') and not os.path.exists('fixes999.js') else src.replace('left:62px','left:__BELL__').replace('left:12px','left:62px').replace('left:__BELL__','left:12px')
           src+="\n;(function(){var s=document.createElement('style');s.textContent='#bellBtn{position:fixed!important;top:12px!important;left:12px!important;right:auto!important;width:44px!important;height:44px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:9999!important}#accountBtn{position:fixed!important;top:12px!important;left:62px!important;right:auto!important;width:44px!important;height:44px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:9999!important}';document.head.appendChild(s);})();\n"
           subprocess.run(['git','checkout',OLD,'--','index.html'],check=True)
           subprocess.run(['git','checkout',OLD,'--','fixes997.js'],check=False)
@@ -45,7 +45,7 @@ jobs:
           git push origin HEAD:main
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
-      - uses: android-actions/setup-android@v3
+
       - name: Build signed APK with original key only
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
