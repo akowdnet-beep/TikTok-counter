@@ -14,7 +14,7 @@ document.head.appendChild(css);
 function clean(){
   document.querySelectorAll('.copy-title-btn,.more-btn').forEach(function(el){el.remove();});
   document.querySelectorAll('.dl-title-wrap button,.dl-item button').forEach(function(b){var t=(b.textContent||'').trim();if(t==='نسخ العنوان'||t==='عرض المزيد'||t==='عرض أقل')b.remove();});
-  var bell=document.querySelector('.topbar .bell-btn');
+  var bell=document.querySelector('.topbar .bell-btn');if(bell){bell.style.setProperty('width','44px','important');bell.style.setProperty('height','44px','important');bell.style.setProperty('min-width','44px','important');bell.style.setProperty('border-radius','50%','important');bell.style.setProperty('display','grid','important');bell.style.setProperty('place-items','center','important');bell.style.setProperty('padding','0','important');bell.style.setProperty('flex','0 0 44px','important');var bd=bell.querySelector('.bell-badge');if(bd){bd.style.setProperty('left','50%','important');bd.style.setProperty('right','auto','important');bd.style.setProperty('top','-8px','important');bd.style.setProperty('transform','translateX(-50%)','important');}}
   if(bell&&bell.parentElement){bell.parentElement.querySelectorAll('button').forEach(function(b){if(b!==bell)b.classList.add('tt-account-btn');});}
 }
 clean();
