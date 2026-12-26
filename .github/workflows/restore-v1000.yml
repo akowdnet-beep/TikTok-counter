@@ -54,7 +54,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
-          echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
+          export KEYSTORE_PATH=$PWD/android/release.keystore; echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
           mkdir -p android/app/src/main/assets/www
           cp index.html fixes1000.js android/app/src/main/assets/www/
           for f in fixes997.js app.js style.css manifest.json; do [ -f "$f" ] && cp "$f" android/app/src/main/assets/www/ || true; done
