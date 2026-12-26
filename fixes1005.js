@@ -1,0 +1,70 @@
+/* v10.0.5 header-bell-first-account-left bell-circular-centered badge-centered-on-bell no-copy-title no-more-button title-two-lines verified-video-save */
+(function(){
+'use strict';
+var css=document.createElement('style');
+css.textContent=[
+'.topbar .bell-btn{order:2!important;margin-inline-start:auto!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important;display:grid!important;place-items:center!important;padding:0!important;position:relative!important;flex:0 0 44px!important}',
+'.topbar .tt-account-btn{order:3!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important;display:grid!important;place-items:center!important;padding:0!important;flex:0 0 44px!important}',
+'.topbar .bell-btn svg,.topbar .tt-account-btn svg{display:block!important;margin:auto!important}',
+'.topbar .bell-badge{top:-8px!important;right:auto!important;left:50%!important;inset-inline-start:auto!important;inset-inline-end:auto!important;transform:translateX(-50%)!important;margin:0!important;z-index:3!important}',
+'.copy-title-btn,.more-btn{display:none!important}',
+'.dl-title-wrap .dl-item-title,.dl-title-wrap .dl-title,.dl-item .dl-item-title,.dl-item .dl-title{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;line-clamp:2!important;overflow:hidden!important;text-overflow:ellipsis!important;max-height:2.9em!important}'
+].join('\n');
+document.head.appendChild(css);
+function clean(){
+  document.querySelectorAll('.copy-title-btn,.more-btn').forEach(function(el){el.remove();});
+  document.querySelectorAll('.dl-title-wrap button,.dl-item button').forEach(function(b){var t=(b.textContent||'').trim();if(t==='نسخ العنوان'||t==='عرض المزيد'||t==='عرض أقل')b.remove();});
+  var bell=document.querySelector('.topbar .bell-btn');
+  if(bell&&bell.parentElement){bell.parentElement.querySelectorAll('button').forEach(function(b){if(b!==bell)b.classList.add('tt-account-btn');});}
+}
+clean();
+new MutationObserver(clean).observe(document.documentElement,{childList:true,subtree:true});
+setInterval(clean,1500);
+function uniq(a){return a.filter(function(v,i){return v&&/^https?:\/\//.test(v)&&a.indexOf(v)===i;});}
+function nativeSave(url,name){
+  return new Promise(function(resolve){
+    var done=false;
+    var timer=setTimeout(function(){if(!done){done=true;resolve({ok:false,error:'timeout'});}},240000);
+    window.__ttSaveResult=function(ok,savedName,bytes,error){if(done)return;done=true;clearTimeout(timer);resolve({ok:!!ok,name:savedName,bytes:Number(bytes)||0,error:error||''});};
+    try{window.AndroidBridge.saveVideo(url,name);}catch(e){clearTimeout(timer);resolve({ok:false,error:String(e)});}
+  });
+}
+async function webSave(url,name){
+  var r=await fetch(url,{headers:{'Accept':'video/*,*/*'}});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var blob=await r.blob();
+  if(!blob||blob.size<10000)throw new Error('empty file '+((blob&&blob.size)||0));
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
+  return {ok:true,name:name,bytes:blob.size};
+}
+window.downloadItem=async function(item,btn){
+  if(!item||item._saving)return;
+  item._saving=true;
+  var oldText=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='جارٍ الحفظ والتحقق…';}
+  var extra=[];try{extra=[dlData&&dlData.hdplay,dlData&&dlData.play,dlData&&dlData.wmplay];}catch(e){}
+  var urls=uniq([item.url,item.altUrl].concat(extra));
+  var result={ok:false,error:'no url'};
+  for(var i=0;i<urls.length&&!result.ok;i++){
+    try{
+      if(window.AndroidBridge&&window.AndroidBridge.saveVideo)result=await nativeSave(urls[i],item.fileName||'tiktok-video.mp4');
+      else result=await webSave(urls[i],item.fileName||'tiktok-video.mp4');
+    }catch(e){result={ok:false,error:String(e&&e.message||e)};}
+    if(result.ok&&result.bytes<10000)result={ok:false,error:'saved file too small'};
+  }
+  item._saving=false;
+  if(result.ok){
+    item.status='done';item.savedBytes=result.bytes;item.savedName=result.name||item.fileName;
+    try{saveDownloads();renderDownloads();}catch(e){}
+    try{notifyDownloadComplete(item);}catch(e){}
+    try{toast('تم حفظ الفيديو فعليًا في التنزيلات ('+Math.round(result.bytes/1024)+' KB)');}catch(e){}
+    if(btn){btn.disabled=false;btn.textContent='تم الحفظ ✓';}
+  }else{
+    try{var idx=downloads.indexOf(item);if(idx>=0)downloads.splice(idx,1);saveDownloads();renderDownloads();}catch(e){}
+    try{toast('لم يتم حفظ الفيديو: '+(result.error||'خطأ في التنزيل')+' — حاول مجددًا');}catch(e){}
+    if(btn){btn.disabled=false;btn.textContent=oldText||'حفظ الفيديو';}
+  }
+  return result;
+};
+})();
