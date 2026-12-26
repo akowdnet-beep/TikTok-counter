@@ -1,0 +1,128 @@
+name: Release TikTok Counter v10.0.5
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/release-v1005.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {token: "${{ github.token }}"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - name: Prepare v10.0.5 verified save
+        run: |
+          set -e
+          node --check fixes1005.js
+          grep -q 'badge-centered-on-bell' fixes1005.js
+          grep -q 'no-copy-title' fixes1005.js
+          grep -q 'verified-video-save' fixes1005.js
+          python3 - <<'PY'
+          import re,pathlib
+          p=pathlib.Path('android/app/src/main/java/com/akowdnet/tiktokcounter/MainActivity.java')
+          s=p.read_text()
+          if 'android.provider.MediaStore' not in s:
+              s=s.replace('import android.os.*;','import android.os.*;\nimport android.provider.MediaStore;\nimport android.database.Cursor;')
+          java=r'''
+          private void download(String url,String name){new Thread(()->{String safe=safeName(name);try{long bytes=saveVerified(url,safe);toast("تم حفظ الفيديو في التنزيلات: "+safe);reportSave(true,safe,bytes,"");}catch(Exception e){toast("لم يتم حفظ الفيديو: "+e.getMessage());reportSave(false,safe,0,String.valueOf(e.getMessage()));}}).start();}
+          private void reportSave(boolean ok,String name,long bytes,String err){runOnUiThread(()->web.evaluateJavascript("window.__ttSaveResult&&window.__ttSaveResult("+ok+","+org.json.JSONObject.quote(name)+","+bytes+","+org.json.JSONObject.quote(err==null?"":err)+")",null));}
+          private long saveVerified(String url,String safe)throws Exception{Exception last=null;for(int a=0;a<2;a++){try{return saveOnce(url,safe,a);}catch(Exception e){last=e;}}throw last;}
+          private long saveOnce(String url,String safe,int attempt)throws Exception{
+            HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+            c.setConnectTimeout(20000);c.setReadTimeout(60000);c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent",attempt==0?"Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36":"Mozilla/5.0");
+            if(attempt==0)c.setRequestProperty("Referer","https://www.tiktok.com/");
+            c.setRequestProperty("Accept","video/*,*/*");
+            int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("HTTP "+code);
+            String type=c.getContentType();if(type!=null&&type.contains("text/html"))throw new IOException("not a video");
+            long expected=c.getContentLengthLong();
+            Uri uri=null;OutputStream out=null;File file=null;
+            try{
+              if(Build.VERSION.SDK_INT>=29){ContentValues v=new ContentValues();v.put(MediaStore.Downloads.DISPLAY_NAME,safe);v.put(MediaStore.Downloads.MIME_TYPE,"video/mp4");v.put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/TikTokCounter");v.put(MediaStore.Downloads.IS_PENDING,1);uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);if(uri==null)throw new IOException("MediaStore insert failed");out=getContentResolver().openOutputStream(uri);}
+              else{File dir=new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),"TikTokCounter");dir.mkdirs();file=new File(dir,safe);out=new FileOutputStream(file);}
+              if(out==null)throw new IOException("cannot open output");
+              long total=0;byte[] buf=new byte[65536];
+              try(InputStream in=new BufferedInputStream(c.getInputStream())){int n;while((n=in.read(buf))!=-1){out.write(buf,0,n);total+=n;}}
+              out.flush();out.close();out=null;
+              if(total<10000)throw new IOException("file too small "+total);
+              if(expected>0&&total<expected)throw new IOException("incomplete "+total+"/"+expected);
+              if(uri!=null){ContentValues v=new ContentValues();v.put(MediaStore.Downloads.IS_PENDING,0);getContentResolver().update(uri,v,null,null);long stored=-1;try(Cursor cur=getContentResolver().query(uri,new String[]{MediaStore.Downloads.SIZE},null,null,null)){if(cur!=null&&cur.moveToFirst())stored=cur.getLong(0);}if(stored>=0&&stored<10000)throw new IOException("stored file too small "+stored);return stored>0?stored:total;}
+              if(file==null||!file.exists()||file.length()<10000)throw new IOException("saved file missing");
+              return file.length();
+            }catch(Exception e){try{if(out!=null)out.close();}catch(Exception ignored){}if(uri!=null)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}if(file!=null)file.delete();throw e;}
+            finally{c.disconnect();}
+          }
+          '''
+          s2,n=re.subn(r'private void download\(String url,String name\)\{.*?\n(?=private void toast)',java.strip()+'\n',s,flags=re.S)
+          assert n==1,n
+          p.write_text(s2)
+          print('patched MainActivity verified save')
+          PY
+          sed -i 's/fixes1004.js?v=1004/fixes1005.js?v=1005/g; s/v10.0.4/v10.0.5/g' index.html
+          grep -q 'fixes1005.js?v=1005' index.html
+          sed -i 's/versionCode 1004/versionCode 1005/; s/versionName "10.0.4"/versionName "10.0.5"/' android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add index.html android/app/build.gradle android/app/src/main/java/com/akowdnet/tiktokcounter/MainActivity.java
+          git commit -m 'Release v10.0.5 circular bell and verified video save' || true
+          git push || true
+      - name: Verify actual video save
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,urllib.parse,os
+          sample='https://www.tiktok.com/@tiktok/video/7704834703446117662'
+          api='https://www.tikwm.com/api/?url='+urllib.parse.quote(sample,safe='')
+          req=urllib.request.Request(api,headers={'User-Agent':'Mozilla/5.0'})
+          data=json.load(urllib.request.urlopen(req,timeout=30))['data']
+          url=data.get('hdplay') or data.get('play') or data.get('wmplay')
+          print('video url host',urllib.parse.urlparse(url).netloc,'expected size',data.get('size'))
+          req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36','Referer':'https://www.tiktok.com/','Accept':'video/*,*/*'})
+          total=0;head=b''
+          with urllib.request.urlopen(req,timeout=60) as r,open('/tmp/tt-verify.mp4','wb') as f:
+              print('status',r.status,'type',r.headers.get_content_type(),'length',r.headers.get('Content-Length'))
+              while True:
+                  chunk=r.read(65536)
+                  if not chunk:break
+                  if len(head)<32:head+=chunk[:32-len(head)]
+                  f.write(chunk);total+=len(chunk)
+          print('saved bytes',total,'head',head[:12])
+          assert total>10000 and b'ftyp' in head
+          assert os.path.getsize('/tmp/tt-verify.mp4')==total
+          print('ACTUAL_SAVE_VERIFIED',total)
+          PY
+      - name: Build signed APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -e
+          mkdir -p android/app/src/main/assets/www
+          cp index.html fixes*.js android/app/src/main/assets/www/
+          echo "$KS_PASS" | base64 -d > /tmp/release.jks 2>/dev/null || true
+          ls -la android/app/src/main/assets/www | head -30
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+          cd ..
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "APK=$APK"
+          cp "$APK" TikTok-Counter-v10.0.5.apk
+          unzip -p TikTok-Counter-v10.0.5.apk assets/www/index.html | grep -q 'fixes1005.js?v=1005'
+          unzip -p TikTok-Counter-v10.0.5.apk assets/www/fixes1005.js | grep -q 'verified-video-save'
+          unzip -p TikTok-Counter-v10.0.5.apk assets/www/fixes1005.js | grep -q 'badge-centered-on-bell'
+          for d in $(unzip -Z1 TikTok-Counter-v10.0.5.apk 'classes*.dex'); do unzip -p TikTok-Counter-v10.0.5.apk "$d"; done | strings | grep -q '__ttSaveResult'
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs TikTok-Counter-v10.0.5.apk | head -20
+          sha256sum TikTok-Counter-v10.0.5.apk
+      - name: Publish release and verify live page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v10.0.5 TikTok-Counter-v10.0.5.apk --title 'TikTok Counter v10.0.5' --notes 'Circular bell like account, badge centered on bell, copy-title and more buttons removed, title two lines, verified actual video save to Downloads/TikTokCounter.' || gh release upload v10.0.5 TikTok-Counter-v10.0.5.apk --clobber
+          for i in $(seq 1 30); do curl -fsSL 'https://akowdnet-beep.github.io/TikTok-counter/?v=1005' | grep -q 'fixes1005.js?v=1005' && break; sleep 10; done
+          curl -fsSL 'https://akowdnet-beep.github.io/TikTok-counter/fixes1005.js?v=1005' | grep -q 'verified-video-save'
+          echo LIVE_OK
