@@ -2,7 +2,7 @@ plugins{id "com.android.application"}
 android{
 namespace "com.akowdnet.tiktokcounter"
 compileSdk 34
-defaultConfig{applicationId "com.akowdnet.tiktokcounter";minSdk 24;targetSdk 34;versionCode 1003;versionName '10.0.3'}
+defaultConfig{applicationId "com.akowdnet.tiktokcounter";minSdk 24;targetSdk 34;versionCode 1004;versionName '10.0.4'}
 signingConfigs{release{storeFile file(System.getenv("KEYSTORE_PATH")?:"release.keystore");storePassword System.getenv("KEYSTORE_PASSWORD");keyAlias System.getenv("KEY_ALIAS")?:"tiktokcounter";keyPassword System.getenv("KEY_PASSWORD")}}
 buildTypes{release{minifyEnabled false;signingConfig signingConfigs.release}}
 compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
