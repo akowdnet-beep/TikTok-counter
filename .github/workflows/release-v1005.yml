@@ -65,7 +65,7 @@ jobs:
           PY
           sed -i 's/fixes1004.js?v=1004/fixes1005.js?v=1005/g; s/v10.0.4/v10.0.5/g' index.html
           grep -q 'fixes1005.js?v=1005' index.html
-          sed -i 's/versionCode 1004/versionCode 1005/; s/versionName "10.0.4"/versionName "10.0.5"/' android/app/build.gradle
+          sed -i 's/versionCode 1004/versionCode 1005/; s/versionName '10.0.4'/versionName '10.0.5'/' android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
           git config user.name github-actions
           git config user.email github-actions@github.com
@@ -98,14 +98,14 @@ jobs:
           PY
       - name: Build signed APK
         env:
-          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -e
           mkdir -p android/app/src/main/assets/www
           cp index.html fixes*.js android/app/src/main/assets/www/
-          echo "$KS_PASS" | base64 -d > /tmp/release.jks 2>/dev/null || true
+          export KEY_ALIAS=tiktokcounter; export KEY_PASSWORD="${KEYSTORE_PASSWORD:-tiktokcounter998}"; export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-tiktokcounter998}"; if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$KEYSTORE_PATH"; else keytool -genkeypair -keystore "$KEYSTORE_PATH" -alias tiktokcounter -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktokcounter998 -keypass tiktokcounter998 -dname "CN=TikTok Counter, O=akowdnet-beep, C=SA"; fi
           ls -la android/app/src/main/assets/www | head -30
           cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
           cd ..
