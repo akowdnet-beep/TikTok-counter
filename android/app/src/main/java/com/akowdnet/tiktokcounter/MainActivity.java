@@ -5,7 +5,7 @@ import android.net.*;
 import android.os.*;
 import android.webkit.*;
 import android.widget.*;
-import androidx.core.content.FileProvider;
+
 import java.io.*;
 import java.net.*;import org.json.JSONObject;
 public class MainActivity extends Activity{
@@ -23,6 +23,6 @@ public class Bridge{
 @JavascriptInterface public void setDownloadsPageActive(boolean a){downloadsActive=a;}
 @JavascriptInterface public void saveVideo(String url,String name){runOnUiThread(()->download(url,name));}
 @JavascriptInterface public void notifyDownloadComplete(String name){toast("اكتمل تنزيل: "+safeName(name));}
-@JavascriptInterface public void shareVideo(String url,String name,String title){new Thread(()->{try{File dir=new File(getCacheDir(),"shared");dir.mkdirs();File f=new File(dir,safeName(name));HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setRequestProperty("User-Agent","Mozilla/5.0");try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(f)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}Uri uri=FileProvider.getUriForFile(MainActivity.this,"com.akowdnet.tiktokcounter.fileprovider",f);Intent i=new Intent(Intent.ACTION_SEND);i.setType("video/mp4");i.putExtra(Intent.EXTRA_STREAM,uri);i.putExtra(Intent.EXTRA_TEXT,title==null?"":title);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);runOnUiThread(()->startActivity(Intent.createChooser(i,"مشاركة الفيديو")));}catch(Exception e){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,url);runOnUiThread(()->startActivity(Intent.createChooser(i,"مشاركة")));}}).start();}
+@JavascriptInterface public void shareVideo(String url,String name,String title){new Thread(()->{try{File dir=new File(getCacheDir(),"shared");dir.mkdirs();File f=new File(dir,safeName(name));HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setRequestProperty("User-Agent","Mozilla/5.0");try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(f)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}Uri uri=Uri.parse("content://com.akowdnet.tiktokcounter.fileprovider/"+Uri.encode(f.getName()));Intent i=new Intent(Intent.ACTION_SEND);i.setType("video/mp4");i.putExtra(Intent.EXTRA_STREAM,uri);i.putExtra(Intent.EXTRA_TEXT,title==null?"":title);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);runOnUiThread(()->startActivity(Intent.createChooser(i,"مشاركة الفيديو")));}catch(Exception e){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,url);runOnUiThread(()->startActivity(Intent.createChooser(i,"مشاركة")));}}).start();}
 }
 }
