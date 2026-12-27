@@ -40,7 +40,7 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        run: yes | sdkmanager --licenses >/dev/null; sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+        run: export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"; yes | sdkmanager --licenses >/dev/null; sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
 
       - name: Build debug test APK (artifact only, no public release)
         working-directory: android
