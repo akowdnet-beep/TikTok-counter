@@ -17,8 +17,15 @@ jobs:
       - name: Prepare keystore
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"; else keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -alias tiktokcounter -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktokcounter998 -keypass tiktokcounter998 -dname "CN=TikTok Counter, O=akowdnet-beep, C=SA"; fi
+          if [ -z "$KS" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing required signing secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD must be set." >&2
+            exit 1
+          fi
+          printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          chmod 600 "$RUNNER_TEMP/release.keystore"
       - name: Build release APK
         working-directory: android
         env:
@@ -27,8 +34,10 @@ jobs:
           KEY_ALIAS: tiktokcounter
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          export KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD:-tiktokcounter998}
-          export KEY_PASSWORD=${KEY_PASSWORD:-tiktokcounter998}
+          if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing required signing secrets: KEYSTORE_PASSWORD and KEY_PASSWORD must be set." >&2
+            exit 1
+          fi
           ./gradlew assembleRelease --stacktrace
       - name: Rename APK
         run: cp android/app/build/outputs/apk/release/app-release.apk TikTok-Counter-v9.9.8.apk
@@ -36,8 +45,8 @@ jobs:
         with:
           name: TikTok-Counter-v9.9.8
           path: TikTok-Counter-v9.9.8.apk
-      - name: Attach to release
+      - name: Attach APK to release
         if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" TikTok-Counter-v9.9.8.apk --title "TikTok Counter v9.9.8" --notes "Signed APK direct download, not Play. Fixes v9.9.7 feedback." || gh release upload "${{ github.ref_name }}" TikTok-Counter-v9.9.8.apk --clobber
+        uses: softprops/action-gh-release@v2
+        with:
+          files: TikTok-Counter-v9.9.8.apk
