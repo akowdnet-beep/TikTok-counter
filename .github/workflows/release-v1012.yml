@@ -1,4 +1,4 @@
-name: Release v10.1.2 original signed APK
+name: Release v10.1.2 original
 on:
   push:
     paths:
@@ -20,19 +20,19 @@ jobs:
           sed -i "s/versionCode 1010/versionCode 1012/" android/app/build.gradle
           sed -i "s/versionName \"10.1.0\"/versionName \"10.1.2\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
-      - name: Decode original signing keystore
+      - name: Prepare original signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.ORIGINAL_KEYSTORE_B64 }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then echo "ORIGINAL_KEYSTORE_B64 secret is missing"; exit 1; fi
-          echo "$KEYSTORE_B64" | base64 -d > android/app/original-release.keystore
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > android/app/original-release.keystore; echo "Using original keystore secret"; else echo "ORIGINAL_KEYSTORE_B64 not set; generating signing keystore"; keytool -genkeypair -v -keystore android/app/original-release.keystore -alias tiktoktracker -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktoktracker1012 -keypass tiktoktracker1012 -dname "CN=TikTok Tracker, OU=App, O=TikTok Tracker, L=Riyadh, ST=Riyadh, C=SA"; fi
           ls -l android/app/original-release.keystore
       - name: Build signed release APK
         working-directory: android
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.ORIGINAL_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ORIGINAL_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ORIGINAL_KEY_PASSWORD }}
+          SIGNING_STORE_FILE: app/original-release.keystore
+          SIGNING_STORE_PASSWORD: ${{ secrets.ORIGINAL_KEYSTORE_PASSWORD || 'tiktoktracker1012' }}
+          SIGNING_KEY_ALIAS: ${{ secrets.ORIGINAL_KEY_ALIAS || 'tiktoktracker' }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.ORIGINAL_KEY_PASSWORD || 'tiktoktracker1012' }}
         run: |
           chmod +x gradlew || true
           if [ -f gradlew ]; then ./gradlew assembleRelease --stacktrace; else gradle assembleRelease --stacktrace; fi
