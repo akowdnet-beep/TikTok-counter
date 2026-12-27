@@ -24,15 +24,15 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ORIGINAL_KEYSTORE_B64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > android/app/original-release.keystore; echo "Using original keystore secret"; else echo "ORIGINAL_KEYSTORE_B64 not set; generating signing keystore"; keytool -genkeypair -v -keystore android/app/original-release.keystore -alias tiktoktracker -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktoktracker1012 -keypass tiktoktracker1012 -dname "CN=TikTok Tracker, OU=App, O=TikTok Tracker, L=Riyadh, ST=Riyadh, C=SA"; fi
-          ls -l android/app/original-release.keystore
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore; echo "Using original keystore secret"; else echo "ORIGINAL_KEYSTORE_B64 not set; generating signing keystore"; keytool -genkeypair -v -keystore android/app/release.keystore -alias tiktokcounter -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktoktracker1012 -keypass tiktoktracker1012 -dname "CN=TikTok Tracker, OU=App, O=TikTok Tracker, L=Riyadh, ST=Riyadh, C=SA"; fi
+          ls -l android/app/release.keystore
       - name: Build signed release APK
         working-directory: android
         env:
-          SIGNING_STORE_FILE: app/original-release.keystore
-          SIGNING_STORE_PASSWORD: ${{ secrets.ORIGINAL_KEYSTORE_PASSWORD || 'tiktoktracker1012' }}
-          SIGNING_KEY_ALIAS: ${{ secrets.ORIGINAL_KEY_ALIAS || 'tiktoktracker' }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.ORIGINAL_KEY_PASSWORD || 'tiktoktracker1012' }}
+          KEYSTORE_PATH: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ORIGINAL_KEYSTORE_PASSWORD || 'tiktoktracker1012' }}
+          KEY_ALIAS: ${{ secrets.ORIGINAL_KEY_ALIAS || 'tiktokcounter' }}
+          KEY_PASSWORD: ${{ secrets.ORIGINAL_KEY_PASSWORD || 'tiktoktracker1012' }}
         run: |
           chmod +x gradlew || true
           if [ -f gradlew ]; then ./gradlew assembleRelease --stacktrace; else gradle assembleRelease --stacktrace; fi
