@@ -36,7 +36,7 @@ function showSaveCardWhenReady(){
   var timer=setInterval(function(){
     tries++;
     var result=$('dlResult');
-    if(result&&!result.classList.contains('hidden')){
+    if(result&&!result.hidden){
       clearInterval(timer);
       placeSaveCard();
       result.scrollIntoView({behavior:'smooth',block:'start'});
