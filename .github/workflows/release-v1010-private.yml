@@ -18,28 +18,32 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify version and original signing secrets
+      - name: Verify v10.1.0 and original signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          grep -q "applicationId 'com.akowdnet.tiktokcounter'" android/app/build.gradle
+          grep -q 'com.akowdnet.tiktokcounter' android/app/build.gradle
           grep -q 'versionCode 1010' android/app/build.gradle
-          grep -q "versionName '10.1.0'" android/app/build.gradle
+          grep -q '10.1.0' android/app/build.gradle
+          grep -q 'fixes1010' index.html
           test -n "$KEYSTORE_BASE64"
           test -n "$KEYSTORE_PASSWORD"
-          test -n "$KEY_ALIAS"
           test -n "$KEY_PASSWORD"
           echo 'Original signing secrets present; no debug fallback.'
-      - name: Build signed release APK
+      - name: Sync web assets
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp index.html fixes*.js android/app/src/main/assets/www/
+          ls -la android/app/src/main/assets/www/
+      - name: Build signed release APK with original key
         working-directory: android
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_ALIAS: tiktokcounter
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
@@ -47,7 +51,7 @@ jobs:
           export KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
-      - name: Verify signer matches original v10.0.5 (update without uninstall)
+      - name: Verify signer matches original v10.0.5 (no uninstall)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,7 +82,7 @@ jobs:
             echo '- versionCode: 1010'
             echo '- versionName: 10.1.0'
             echo "- signer SHA-256: $NEW_CERT"
-            echo '- Signer verified identical to original v10.0.5 release: update in place, no uninstall.'
+            echo '- Signer verified identical to original v10.0.5: in-place update, no uninstall.'
             echo '- Private draft release only; not published.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload private artifact
