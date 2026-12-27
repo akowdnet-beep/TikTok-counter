@@ -25,3 +25,5 @@ function version(){if(!document.body)return;var w=document.createTreeWalker(docu
 function init(){swap();version();[500,1500,3000,6000].forEach(function(t){setTimeout(swap,t);});setTimeout(version,1200);setTimeout(counterWatch,7000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+(function(){var s=document.createElement('style');s.textContent='.app>header #bellBtn{order:3!important;position:relative!important;z-index:5!important}.app>header #accountOpenBtn{order:2!important;position:relative!important;z-index:4!important}';document.head.appendChild(s);function fixBell(){var a=document.getElementById('authModal');if(a){a.classList.remove('open');a.style.display='';}var m=document.getElementById('msgModal');if(m){m.classList.add('open');m.style.display='flex';document.body.classList.add('modal-open');}}document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#bellBtn')){setTimeout(fixBell,250);setTimeout(fixBell,600);}},true);})();
