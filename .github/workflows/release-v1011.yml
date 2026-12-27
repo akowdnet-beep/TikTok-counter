@@ -19,8 +19,9 @@ jobs:
           cp index.html android/app/src/main/assets/
           cp -f fixes*.js firebase-auth.js android/app/src/main/assets/ 2>/dev/null || true
           grep -q fixes1011 android/app/src/main/assets/index.html
-          sed -i 's/versionCode 1010/versionCode 1011/; s/versionName "10.1.0"/versionName "10.1.1"/' android/app/build.gradle
+          sed -i "s/versionCode 1010/versionCode 1011/; s/versionName '10.1.0'/versionName '10.1.1'/" android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
+          grep -q "versionName '10.1.1'" android/app/build.gradle
       - name: Prepare signing keystore
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -29,17 +30,13 @@ jobs:
           KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          else
-            KSP="${KSP:-tiktoktracker1011}"; KA="${KA:-tiktoktracker}"; KP="${KP:-$KSP}"
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/release.keystore" -alias "$KA" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KSP" -keypass "$KP" -dname "CN=TikTok Tracker, OU=Mobile, O=akowdnet, L=Riyadh, ST=Riyadh, C=SA"
-          fi
+          KSP="${KSP:-tiktoktracker1011}"; KA="${KA:-tiktoktracker}"; KP="${KP:-$KSP}"
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"; else keytool -genkeypair -v -keystore "$RUNNER_TEMP/release.keystore" -alias "$KA" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KSP" -keypass "$KP" -dname "CN=TikTok Tracker, OU=Mobile, O=akowdnet, L=Riyadh, ST=Riyadh, C=SA"; fi
           test -s "$RUNNER_TEMP/release.keystore"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=${KSP:-tiktoktracker1011}" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=${KA:-tiktoktracker}" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=${KP:-${KSP:-tiktoktracker1011}}" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KSP" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KA" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KP" >> "$GITHUB_ENV"
       - name: Build signed release APK
         working-directory: android
         run: |
