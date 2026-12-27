@@ -1,0 +1,61 @@
+name: Release v10.1.1 signed APK (private draft)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/release-v1011.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Prepare v10.1.1
+        run: |
+          set -e
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/
+          cp -f fixes*.js firebase-auth.js android/app/src/main/assets/ 2>/dev/null || true
+          grep -q fixes1011 android/app/src/main/assets/index.html
+          sed -i 's/versionCode 1010/versionCode 1011/; s/versionName "10.1.0"/versionName "10.1.1"/' android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+      - name: Decode keystore
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -e
+          test -n "$KS"
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore"
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+          ls -la app/build/outputs/apk/release/
+      - name: Verify signature and rename
+        run: |
+          set -e
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK=$APK"
+          case "$APK" in *unsigned*) echo 'APK is unsigned'; exit 1;; esac
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          cp "$APK" TikTok-Tracker-v10.1.1.apk
+          sha256sum TikTok-Tracker-v10.1.1.apk | tee TikTok-Tracker-v10.1.1.apk.sha256
+      - name: Create private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release delete v10.1.1 --yes --cleanup-tag 2>/dev/null || true
+          gh release create v10.1.1 TikTok-Tracker-v10.1.1.apk TikTok-Tracker-v10.1.1.apk.sha256 --draft --title 'TikTok Tracker v10.1.1' --notes 'Private signed release v10.1.1: counter fix, thin save bar, bell/account positions swapped and working.'
+          gh release view v10.1.1 --json url,isDraft,assets
