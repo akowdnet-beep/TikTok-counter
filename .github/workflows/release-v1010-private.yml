@@ -1,0 +1,105 @@
+name: Release v10.1.0 private signed original
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/release-v1010-private.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify version and original signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          grep -q "applicationId 'com.akowdnet.tiktokcounter'" android/app/build.gradle
+          grep -q 'versionCode 1010' android/app/build.gradle
+          grep -q "versionName '10.1.0'" android/app/build.gradle
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          echo 'Original signing secrets present; no debug fallback.'
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - name: Verify signer matches original v10.0.5 (update without uninstall)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          test -n "$APK"
+          mkdir -p dist /tmp/original
+          cp "$APK" dist/TikTok-Counter-v10.1.0.apk
+          gh release download v10.0.5 --pattern '*.apk' --dir /tmp/original
+          ORIG=$(find /tmp/original -name '*.apk' | head -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs dist/TikTok-Counter-v10.1.0.apk | tee /tmp/new-certs.txt
+          "$APKSIGNER" verify --verbose --print-certs "$ORIG" | tee /tmp/orig-certs.txt
+          NEW_CERT=$(grep -i 'certificate SHA-256 digest:' /tmp/new-certs.txt | head -n 1 | awk '{print $NF}')
+          ORIG_CERT=$(grep -i 'certificate SHA-256 digest:' /tmp/orig-certs.txt | head -n 1 | awk '{print $NF}')
+          echo "new signer SHA-256: $NEW_CERT"
+          echo "original signer SHA-256: $ORIG_CERT"
+          test -n "$NEW_CERT"
+          test "$NEW_CERT" = "$ORIG_CERT"
+          "$AAPT" dump badging dist/TikTok-Counter-v10.1.0.apk | head -n 1 | tee /tmp/badging.txt
+          grep -q "package: name='com.akowdnet.tiktokcounter' versionCode='1010' versionName='10.1.0'" /tmp/badging.txt
+          cd dist && sha256sum TikTok-Counter-v10.1.0.apk | tee TikTok-Counter-v10.1.0.apk.sha256
+          {
+            echo '## v10.1.0 private signed original'
+            echo ''
+            echo '- applicationId: com.akowdnet.tiktokcounter'
+            echo '- versionCode: 1010'
+            echo '- versionName: 10.1.0'
+            echo "- signer SHA-256: $NEW_CERT"
+            echo '- Signer verified identical to original v10.0.5 release: update in place, no uninstall.'
+            echo '- Private draft release only; not published.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload private artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTok-Counter-v10.1.0-private-signed-original
+          path: |
+            dist/TikTok-Counter-v10.1.0.apk
+            dist/TikTok-Counter-v10.1.0.apk.sha256
+          if-no-files-found: error
+      - name: Create or update private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES='Private signed original v10.1.0 (versionCode 1010). Same applicationId and signer as v10.0.5, verified in workflow; installs as an in-place update without uninstalling. Draft only, not published.'
+          if gh release view v10.1.0 >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view v10.1.0 --json isDraft --jq .isDraft)
+            test "$IS_DRAFT" = 'true'
+            gh release upload v10.1.0 dist/TikTok-Counter-v10.1.0.apk dist/TikTok-Counter-v10.1.0.apk.sha256 --clobber
+          else
+            gh release create v10.1.0 dist/TikTok-Counter-v10.1.0.apk dist/TikTok-Counter-v10.1.0.apk.sha256 --draft --target "$GITHUB_SHA" --title 'TikTok Counter v10.1.0 (private)' --notes "$NOTES"
+          fi
+          gh release view v10.1.0 --json isDraft,tagName,name,assets --jq '{tagName,name,isDraft,assets:[.assets[].name]}'
