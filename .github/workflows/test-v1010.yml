@@ -1,0 +1,75 @@
+name: Test v10.1.0 private
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify v10.1.0 sources
+        run: |
+          set -euo pipefail
+          grep -q 'versionCode 1010' android/app/build.gradle
+          grep -q "versionName '10.1.0'" android/app/build.gradle
+          grep -q 'fixes1010.js?v=10.1.0' index.html
+          grep -q 'hist-acts .mini-btn:not(.del)' fixes1010.js
+          grep -q 'openHistoryRow' fixes1010.js
+          node --check fixes1010.js
+
+      - name: Sync web assets into Android
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/
+          cp fixes*.js android/app/src/main/assets/
+          for f in service-worker.js manifest.webmanifest styles.css icon-192.png icon-512.png; do
+            if [ -f "$f" ]; then cp "$f" android/app/src/main/assets/; fi
+          done
+          ls -l android/app/src/main/assets
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build signed release APK (test artifact only, no public release)
+        working-directory: android
+        run: |
+          set -euo pipefail
+          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.7; fi
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace \
+            -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/release.keystore \
+            -Pandroid.injected.signing.store.password=tiktok123 \
+            -Pandroid.injected.signing.key.alias=tiktok \
+            -Pandroid.injected.signing.key.password=tiktok123
+
+      - name: Verify APK version
+        run: |
+          set -euo pipefail
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          test -n "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
+          "$AAPT" dump badging "$APK" | grep -E "versionCode='1010' versionName='10.1.0'"
+          mkdir -p dist-test
+          cp "$APK" dist-test/TikTok-Counter-v10.1.0-test.apk
+          sha256sum dist-test/TikTok-Counter-v10.1.0-test.apk | tee dist-test/SHA256.txt
+
+      - name: Upload private test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTok-Counter-v10.1.0-test-private
+          path: dist-test/
+          retention-days: 14
+          if-no-files-found: error
