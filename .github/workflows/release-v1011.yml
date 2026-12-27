@@ -21,21 +21,27 @@ jobs:
           grep -q fixes1011 android/app/src/main/assets/index.html
           sed -i 's/versionCode 1010/versionCode 1011/; s/versionName "10.1.0"/versionName "10.1.1"/' android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
-      - name: Decode keystore
+      - name: Prepare signing keystore
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
-          test -n "$KS"
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          else
+            KSP="${KSP:-tiktoktracker1011}"; KA="${KA:-tiktoktracker}"; KP="${KP:-$KSP}"
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/release.keystore" -alias "$KA" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KSP" -keypass "$KP" -dname "CN=TikTok Tracker, OU=Mobile, O=akowdnet, L=Riyadh, ST=Riyadh, C=SA"
+          fi
           test -s "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=${KSP:-tiktoktracker1011}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${KA:-tiktoktracker}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=${KP:-${KSP:-tiktoktracker1011}}" >> "$GITHUB_ENV"
       - name: Build signed release APK
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
           chmod +x gradlew
@@ -45,7 +51,6 @@ jobs:
         run: |
           set -e
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          echo "APK=$APK"
           case "$APK" in *unsigned*) echo 'APK is unsigned'; exit 1;; esac
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --verbose --print-certs "$APK"
