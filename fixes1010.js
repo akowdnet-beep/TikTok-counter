@@ -1,6 +1,6 @@
 /* TikTok Counter v10.1.0 test: save card like the top card; history trash only; tap anywhere on a history name/item to open save/share/copy data and return its link to the search box without opening the keyboard. */
 (function(){
-'use strict';
+'use strict'; var suppressAutoSaveUntil=0;
 var $=function(id){return document.getElementById(id);};
 function addStyle(){
   if($('fixes1010Style'))return;
@@ -51,13 +51,13 @@ function openHistoryRow(row){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   input.blur();
   placeSaveCard();
-  openBtn.click();
+  suppressAutoSaveUntil=Date.now()+30000; openBtn.click();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   input.blur();
   showSaveCardWhenReady();
 }
 document.addEventListener('click',function(e){
-  if(!e.target||!e.target.closest)return;
+  if(!e.target||!e.target.closest)return; if(!e.isTrusted&&Date.now()<suppressAutoSaveUntil&&e.target.closest('#dlSaveBtn')){e.preventDefault();e.stopPropagation();suppressAutoSaveUntil=0;return;}
   var row=e.target.closest('#dlHistPanel .hist-item');
   if(!row)return;
   if(e.target.closest('.mini-btn.del'))return;
