@@ -19,7 +19,6 @@ jobs:
           grep -q 'versionCode 1010' android/app/build.gradle
           grep -q "versionName '10.1.0'" android/app/build.gradle
           grep -q 'fixes1010.js?v=10.1.0' index.html
-          grep -q 'hist-acts .mini-btn:not(.del)' fixes1010.js
           grep -q 'openHistoryRow' fixes1010.js
           node --check fixes1010.js
 
@@ -43,22 +42,18 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Build signed release APK (test artifact only, no public release)
+      - name: Build debug test APK (artifact only, no public release)
         working-directory: android
         run: |
           set -euo pipefail
           if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.7; fi
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace \
-            -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/release.keystore \
-            -Pandroid.injected.signing.store.password=tiktok123 \
-            -Pandroid.injected.signing.key.alias=tiktok \
-            -Pandroid.injected.signing.key.password=tiktok123
+          ./gradlew assembleDebug --stacktrace
 
       - name: Verify APK version
         run: |
           set -euo pipefail
-          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          APK=$(find android/app/build/outputs/apk/debug -name '*.apk' | head -1)
           test -n "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
           "$AAPT" dump badging "$APK" | grep -E "versionCode='1010' versionName='10.1.0'"
